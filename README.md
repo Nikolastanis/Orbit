@@ -1,6 +1,11 @@
 # Orbit
 
-A calm ride screen for Yesoul exercise bikes, in the browser. It connects over Web Bluetooth and shows live power, cadence, speed and heart rate. It runs structured sessions with targets from your FTP, including a ramp test, and keeps your ride history on the device. Rides export as TCX for Strava, Garmin Connect, TrainingPeaks or intervals.icu.
+A ride screen for Yesoul exercise bikes, in the browser. It connects over Web Bluetooth and shows live power, cadence, speed and heart rate on a dark full-screen ride view, over a landscape that moves with your speed.
+
+- **Sessions:** structured sessions with targets from your FTP, a ramp test, and a builder for your own.
+- **Ghost:** race against your best past ride of the same session.
+- **Progress:** weekly hours, fitness and fatigue, your power curve and personal records.
+- **Export:** rides export as TCX for Strava, Garmin Connect, TrainingPeaks or intervals.icu.
 
 Open it in Chrome on Android, Windows, macOS or ChromeOS. Safari on iPhone does not support Web Bluetooth. Add it to the home screen to use it like an app; it works offline once loaded.
 

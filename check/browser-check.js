@@ -65,7 +65,7 @@ function fakeBluetooth(mode) {
     await page.goto('file://' + page_);
     await page.waitForSelector('#b-start');
     ok(`[${mode}] home renders`, await page.isVisible('#v-home'));
-    ok(`[${mode}] eight sessions listed`, (await page.locator('#wo button').count()) === 8);
+    ok(`[${mode}] eight sessions listed`, (await page.locator('#wo button[data-id]').count()) === 8);
 
     await page.click('#b-bike');
     await page.clock.runFor(1000);
@@ -79,6 +79,7 @@ function fakeBluetooth(mode) {
     if (mode === 'ftms') await page.click('#wo button[data-id="sweet"]');
     await page.screenshot({ path: path.join(out, 'shots', `${mode}-home.png`), fullPage: true });
     await page.click('#b-start');
+    await page.waitForSelector('#v-ride:not([hidden])', { timeout: 3000 }).catch(() => {});
     ok(`[${mode}] ride view opens`, await page.isVisible('#v-ride'));
     await page.clock.runFor(1500);
     await page.clock.runFor(90 * 1000);
@@ -169,6 +170,7 @@ function fakeBluetooth(mode) {
     await page.click('#b-demo');
     await page.click('#wo button[data-id="ramp"]');
     await page.click('#b-start');
+    await page.waitForSelector('#v-ride:not([hidden])', { timeout: 3000 }).catch(() => {});
     await page.clock.runFor(9 * 60 * 1000);
     await page.screenshot({ path: path.join(out, 'shots', 'ramp-ride.png') });
     await page.click('#b-end'); await page.click('#b-end');
@@ -177,6 +179,74 @@ function fakeBluetooth(mode) {
     await page.click('#su-ftp button');
     ok('[ramp] FTP saved', await page.evaluate(() => SET.ftp !== 150));
     ok('[ramp] no page errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  // new features with the demo bike: builder, ghost, records, progress
+  {
+    const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, colorScheme: 'dark' });
+    const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.clock.install();
+    await page.goto('file://' + page_);
+    // build a session
+    await page.click('.wo-new');
+    ok('[build] builder opens', await page.isVisible('#v-build'));
+    await page.fill('#bd-name', 'Test blocks');
+    await page.click('#bd-set'); await page.fill('#is-n', '2'); await page.fill('#is-wd', '1:00'); await page.fill('#is-rd', '0:30');
+    await page.click('#is-add');
+    ok('[build] interval set added', (await page.locator('.bstep').count()) === 6, await page.locator('.bstep').count() + ' steps');
+    await page.screenshot({ path: path.join(out, 'shots', 'builder.png'), fullPage: true });
+    await page.click('#bd-save');
+    await page.clock.runFor(300);
+    ok('[build] saved and back home', await page.isVisible('#v-home'));
+    ok('[build] session listed and selected', /Start Test blocks|Connect bike/.test(await page.textContent('#b-start')) && (await page.locator('#wo button[data-id^="c1"]').count()) === 1);
+    // two free rides of 6 minutes on the demo bike; the second races the first
+    await page.click('#b-demo');
+    await page.click('#wo button[data-id="free"]');
+    for (let k = 0; k < 2; k++) {
+      await page.click('#b-start');
+      await page.waitForSelector('#v-ride:not([hidden])', { timeout: 3000 }).catch(() => {});
+      await page.clock.runFor(1000);
+      if (k === 1) {
+        await page.clock.runFor(30 * 1000);
+        ok('[ghost] ghost shown on second ride', await page.isVisible('#r-ghost'), await page.textContent('#r-ghost'));
+        await page.screenshot({ path: path.join(out, 'shots', 'bold-ride.png') });
+      }
+      await page.clock.runFor(6 * 60 * 1000);
+      if (k === 1) await page.evaluate(() => { simP += 80; });   // a harder finish: new records
+      await page.clock.runFor(30 * 1000);
+      await page.click('#b-end'); await page.click('#b-end');
+      await page.waitForSelector('#v-sum:not([hidden])', { timeout: 5000 }).catch(() => {});
+      if (k === 1) {
+        const rec = await page.textContent('#su-rec');
+        ok('[ghost] summary reports the ghost', /ghost/.test(rec), rec.replace(/\s+/g, ' ').slice(0, 120));
+        await page.screenshot({ path: path.join(out, 'shots', 'summary-2.png'), fullPage: true });
+      }
+      await page.click('#b-done'); await page.clock.runFor(300);
+    }
+    ok('[ride] body leaves ride styling', !(await page.evaluate(() => document.body.classList.contains('riding'))));
+    // progress ignores demo rides
+    console.log('    view before progress:', await page.evaluate(() => view));
+    await page.click('#b-prog'); await page.clock.runFor(300);
+    await page.waitForSelector('#v-prog:not([hidden])', { timeout: 3000 }).catch(() => {});
+    ok('[progress] empty for demo-only history', await page.isVisible('#pg-empty'));
+    // mark the rides as real, to see the charts
+    await page.evaluate(async () => { for (const r of await DB.rides()) { r.demo = false; delete r.curve; await DB.putRide(r); } });
+    await page.click('#b-prog-back'); await page.clock.runFor(300);
+    await page.click('#b-prog'); await page.clock.runFor(500);
+    await page.waitForFunction(() => document.querySelectorAll('#pg-rec tr').length > 0, null, { timeout: 3000 }).catch(() => {});
+    ok('[progress] charts drawn', (await page.locator('#pg-weeks rect').count()) >= 1 && (await page.locator('#pg-curve polyline').count()) >= 1 && (await page.locator('#pg-fit polyline').count()) === 2);
+    ok('[progress] records listed', (await page.locator('#pg-rec tr').count()) >= 5, (await page.locator('#pg-rec tr').count()) + ' rows');
+    await page.screenshot({ path: path.join(out, 'shots', 'progress.png'), fullPage: true });
+    await page.click('#b-prog-back'); await page.clock.runFor(300);
+    ok('[progress] back home', await page.isVisible('#v-home'));
+    ok('[home] week strip shown', await page.isVisible('#week'), await page.textContent('#week'));
+    // edit and delete the custom session
+    await page.click('#wo button[data-id^="c1"]'); await page.click('.wo-edit');
+    ok('[build] edit opens with steps', (await page.locator('.bstep').count()) === 6);
+    await page.click('#bd-del'); await page.click('#bd-del'); await page.clock.runFor(300);
+    ok('[build] deleted', (await page.locator('#wo button[data-id^="c1"]').count()) === 0);
+    ok('[new] no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
   await browser.close();

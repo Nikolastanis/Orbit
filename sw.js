@@ -1,5 +1,5 @@
 // Orbit service worker: works offline once loaded; fetches fresh files when online.
-const CACHE = 'orbit-v1';
+const CACHE = 'orbit-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

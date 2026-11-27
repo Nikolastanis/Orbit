@@ -174,7 +174,9 @@ h1,h2,h3{margin:0;font-weight:400}
 .end-armed{background:var(--bad)!important;color:var(--on-btn)!important;border-color:transparent!important}
 
 @media (orientation:landscape) and (min-width:700px) and (max-height:600px){
-  #v-ride{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" "lost lost" "gauge step" "gauge mets" "gauge chart" "gauge ctl";align-items:start}
+  #v-ride{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" "ghost ghost" "lost lost" "gauge step" "gauge mets" "gauge chart" "gauge ctl";align-items:start;max-width:1100px}
+  #v-ride > :not(.scene){max-width:none}
+  .ghost{grid-area:ghost}
   .r-top{grid-area:top} .lost{grid-area:lost} .step{grid-area:step} .gauge{grid-area:gauge;width:min(100%,78vh)} .mets{grid-area:mets} .chart{grid-area:chart} .r-ctl{grid-area:ctl}
 }
 
@@ -201,8 +203,53 @@ h1,h2,h3{margin:0;font-weight:400}
 .ftp-card{display:flex;flex-wrap:wrap;gap:13px;align-items:center;justify-content:space-between}
 .ftp-card b{font-family:var(--f-d);font-weight:300;font-size:34px}
 
+/* home: progress strip, custom sessions */
+.week{display:flex;flex-wrap:wrap;gap:5px 21px;align-items:baseline;font-size:13px;color:var(--fg2)}
+.week b{font-family:var(--f-d);font-weight:400;font-size:21px;color:var(--fg);margin-right:3px}
+.wo-new{border:1px dashed var(--line2)!important;background:none!important;color:var(--fg2);justify-items:center;grid-template-columns:1fr!important;min-height:48px}
+.wo-edit{justify-self:start}
+
+/* builder */
+.bsteps{display:grid;gap:8px}
+.bstep{background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:13px 13px 13px 21px;display:grid;gap:8px;border-left:5px solid var(--sc,var(--line2))}
+.bs-h{display:flex;gap:8px;align-items:center}
+.bs-h input{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line);background:none;font-weight:500;padding:5px 0;border-radius:0}
+.bs-ctl{display:flex;gap:2px}
+.bs-ctl button{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--fg2);display:grid;place-items:center}
+.bs-ctl button:hover{background:var(--raise);color:var(--fg)}
+.bs-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.bs-g .fld input,.bs-g .fld select{min-height:40px}
+.pair{display:flex;gap:5px;align-items:center}
+.pair input{min-width:0}
+.bs-w{font-size:12px;color:var(--fg3)}
+.err{color:var(--bad);font-size:13px;margin:0}
+
+/* progress */
+.pg-svg{width:100%;height:auto;display:block;overflow:visible}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:13px}
+.recs b{display:block;font-family:var(--f-d);font-weight:300;font-size:28px}
+.recs span{font-size:12px;color:var(--fg3)}
+
+/* bold ride mode: always dark, full-bleed, glowing rings over a moving landscape */
+body.riding{background:#07090b}
+body.riding::before{background:transparent}
+#v-ride{--bg:#07090b;--panel:rgba(14,18,22,.62);--raise:rgba(232,235,230,.08);--line:rgba(232,235,230,.09);--line2:rgba(232,235,230,.22);--fg:#f1f3ee;--fg2:#bcc5c1;--fg3:#8a9693;--acc:#e6c574;--ok:#86dcb4;--warn:#ecc062;--bad:#f39a83;--btn:#f1f3ee;--on-btn:#07090b;--z1:#93a0a1;--z2:#86b2f2;--z3:#86dcb4;--z4:#ecc062;--z5:#f39a83;--z6:#b9a6f5;--cad:#7ad8e8;--hr:#f19bcb;color-scheme:dark;color:var(--fg);max-width:none}
+#v-ride > :not(.scene){position:relative;z-index:1;width:100%;max-width:720px;margin-inline:auto}
+.scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+#v-ride .step,#v-ride .mets,#v-ride .lost{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#v-ride .step{background:var(--panel)}
+#v-ride .r-clock{font-size:42px}
+#v-ride .btn{background:rgba(14,18,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#v-ride .g-p{font-size:min(24vw,108px);font-weight:300}
+.glow{filter:drop-shadow(0 0 6px var(--glow,transparent))}
+.gauge::before{content:"";position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle,var(--glow,transparent) 0%,transparent 64%);opacity:.24;transition:background .7s}
+.pulse{transform-box:view-box;transform-origin:110px 110px;animation:breathe 1s ease-in-out infinite;animation-play-state:paused}
+@keyframes breathe{0%,100%{opacity:.12;transform:scale(.985)}50%{opacity:.55;transform:scale(1.02)}}
+.ghost{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);min-height:21px}
+.ghost i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--fg2);display:block;flex:none}
+.ghost b{font-weight:600;color:var(--fg)}
 .toast{position:fixed;left:50%;bottom:calc(21px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--btn);color:var(--on-btn);padding:10px 21px;border-radius:999px;font-size:14px;box-shadow:var(--shadow);z-index:40;text-align:center}
-@media (prefers-reduced-motion:reduce){.arc{transition:none}.dev-dot.busy{animation:none}}
+@media (prefers-reduced-motion:reduce){.arc{transition:none}.dev-dot.busy{animation:none}.pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -255,7 +302,8 @@ h1,h2,h3{margin:0;font-weight:400}
   </div>
 
   <section class="sec" aria-labelledby="h-rides">
-    <div class="sec-h"><h2 id="h-rides" class="eyebrow">Recent rides</h2><button class="link small" id="b-all" hidden>All rides</button></div>
+    <div class="sec-h"><h2 id="h-rides" class="eyebrow">Recent rides</h2><span class="row"><button class="link small" id="b-prog">Progress</button><button class="link small" id="b-all" hidden>All rides</button></span></div>
+    <div class="card week" id="week" hidden></div>
     <div class="rides" id="recent"><div class="empty">Your rides will appear here.</div></div>
   </section>
 
@@ -271,16 +319,20 @@ h1,h2,h3{margin:0;font-weight:400}
       <label class="tg" for="s-snd"><span>Sound cues at interval changes</span><input id="s-snd" type="checkbox"></label>
       <label class="tg" for="s-vib"><span>Vibrate at interval changes</span><input id="s-vib" type="checkbox"></label>
       <label class="tg" for="s-ap"><span>Pause the clock when I stop pedalling</span><input id="s-ap" type="checkbox"></label>
+      <label class="tg" for="s-gh"><span>Race a ghost of my best ride of the same session</span><input id="s-gh" type="checkbox"></label>
+      <label class="tg" for="s-sc"><span>Moving landscape on the ride screen</span><input id="s-sc" type="checkbox"></label>
     </div>
   </section>
 </main>
 
 <!-- RIDE -->
 <main id="v-ride" class="view" hidden>
+  <canvas class="scene" id="r-scene" aria-hidden="true"></canvas>
   <header class="r-top">
     <div class="r-state"><span class="dev-dot" id="r-dot"></span><span id="r-state">Start pedalling to begin</span></div>
     <div class="r-clock num" id="r-clock">0:00<small></small></div>
   </header>
+  <div class="ghost" id="r-ghost" hidden><i></i><span></span></div>
   <div class="lost" id="r-lost" hidden><span id="r-lost-t">Bike connection lost. Reconnecting…</span><button class="btn sm" id="b-relink" hidden>Reconnect</button></div>
   <div class="step" id="r-step" hidden>
     <div><div class="lb" id="st-lb">Warm up</div><div class="tg2 num" id="st-tg">—</div></div>
@@ -291,14 +343,15 @@ h1,h2,h3{margin:0;font-weight:400}
   </div>
   <div class="gauge" id="gauge">
     <svg viewBox="0 0 220 220" aria-hidden="true">
+      <circle id="g-pulse" class="pulse" cx="110" cy="110" r="109" stroke="var(--cad)" stroke-width="1.2"/>
       <g transform="rotate(135 110 110)">
         <g id="g-zones"></g>
         <circle cx="110" cy="110" r="92" pathLength="360" stroke="var(--line)" stroke-width="10" stroke-dasharray="270 360"/>
         <circle id="g-band" cx="110" cy="110" r="92" pathLength="360" stroke="var(--acc)" stroke-opacity=".38" stroke-width="10" stroke-dasharray="0 360" class="arc"/>
-        <circle id="g-pw" cx="110" cy="110" r="92" pathLength="360" stroke="var(--fg)" stroke-width="10" stroke-dasharray="0 360" class="arc"/>
+        <circle id="g-pw" cx="110" cy="110" r="92" pathLength="360" stroke="var(--fg)" stroke-width="10" stroke-dasharray="0 360" class="arc glow"/>
         <circle cx="110" cy="110" r="76" pathLength="360" stroke="var(--line)" stroke-width="4" stroke-dasharray="270 360"/>
         <circle id="g-cband" cx="110" cy="110" r="76" pathLength="360" stroke="var(--cad)" stroke-opacity=".3" stroke-width="4" stroke-dasharray="0 360" class="arc"/>
-        <circle id="g-cad" cx="110" cy="110" r="76" pathLength="360" stroke="var(--cad)" stroke-width="4" stroke-dasharray="0 360" class="arc"/>
+        <circle id="g-cad" cx="110" cy="110" r="76" pathLength="360" stroke="var(--cad)" stroke-width="4" stroke-dasharray="0 360" class="arc glow" style="--glow:var(--cad)"/>
       </g>
     </svg>
     <div class="g-c">
@@ -330,6 +383,7 @@ h1,h2,h3{margin:0;font-weight:400}
   </header>
   <div class="big4" id="su-big"></div>
   <div class="card ftp-card" id="su-ftp" hidden></div>
+  <div class="card" id="su-rec" hidden style="display:grid;gap:13px"></div>
   <section class="sec">
     <h3 class="eyebrow">Power and heart rate</h3>
     <div class="card" style="padding:13px">
@@ -363,6 +417,64 @@ h1,h2,h3{margin:0;font-weight:400}
   <div class="row"><button class="btn" id="b-hist-back">Back</button></div>
 </main>
 
+<!-- PROGRESS -->
+<main id="v-prog" class="view" hidden>
+  <header class="brand">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
+    <div><h1>Progress</h1><p>From your real rides; demo rides are left out.</p></div>
+  </header>
+  <div class="card empty" id="pg-empty" hidden>Ride a few times and your progress builds up here.</div>
+  <div id="pg-body" style="display:flex;flex-direction:column;gap:21px">
+    <div class="big4" id="pg-big"></div>
+    <section class="sec"><h3 class="eyebrow">Hours per week</h3>
+      <div class="card" style="padding:13px"><svg id="pg-weeks" class="pg-svg" viewBox="0 0 340 128" role="img" aria-label="Hours ridden in each of the last twelve weeks"></svg></div></section>
+    <section class="sec"><h3 class="eyebrow">Fitness and fatigue · last 90 days</h3>
+      <div class="card" style="padding:13px;display:grid;gap:8px"><svg id="pg-fit" class="pg-svg" viewBox="0 0 340 140" role="img" aria-label="Fitness and fatigue over the last ninety days"></svg>
+        <div class="legend"><span><i style="background:var(--acc)"></i>Fitness (42-day load)</span><span><i style="background:var(--hr)"></i>Fatigue (7-day load)</span></div>
+        <p class="hint" style="margin:0">Load is training stress per day. Form is fitness minus fatigue: above zero you are fresh, well below it you are carrying fatigue.</p></div></section>
+    <section class="sec"><h3 class="eyebrow">Power curve</h3>
+      <div class="card" style="padding:13px;display:grid;gap:8px"><svg id="pg-curve" class="pg-svg" viewBox="0 0 340 150" role="img" aria-label="Best power for each duration"></svg>
+        <div class="legend"><span><i style="background:var(--acc)"></i>All time</span><span><i style="background:var(--fg2)"></i>Last 6 weeks</span></div></div></section>
+    <section class="sec"><h3 class="eyebrow">Personal records</h3>
+      <div class="card" style="padding-block:8px"><table class="tbl" id="pg-rec"></table></div></section>
+  </div>
+  <div class="row"><button class="btn" id="b-prog-back">Back</button></div>
+</main>
+
+<!-- SESSION BUILDER -->
+<main id="v-build" class="view" hidden>
+  <header class="brand">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
+    <div><h1 id="bd-title">New session</h1><p>Targets are % of FTP, so they move with you.</p></div>
+  </header>
+  <div class="card set" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div class="fld"><label for="bd-name">Name</label><input id="bd-name" maxlength="40" placeholder="Hill repeats"></div>
+    <div class="fld"><label for="bd-blurb">Description (optional)</label><input id="bd-blurb" maxlength="90"></div>
+  </div>
+  <div class="card" style="padding:13px;display:grid;gap:5px">
+    <svg id="bd-prof" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:55px;display:block"></svg>
+    <div class="small muted num" id="bd-sum"></div>
+  </div>
+  <div class="bsteps" id="bd-steps"></div>
+  <div class="row"><button class="btn" id="bd-add">Add step</button><button class="btn" id="bd-set">Add interval set</button></div>
+  <div class="card" id="bd-setform" hidden style="display:grid;gap:13px">
+    <div class="bs-g">
+      <div class="fld"><label for="is-n">Repeats</label><input id="is-n" type="number" inputmode="numeric" min="1" max="30" value="5"></div>
+      <div class="fld"><label for="is-wd">Work time</label><input id="is-wd" value="3:00" inputmode="numeric"></div>
+      <div class="fld"><label for="is-wp">Work % FTP</label><input id="is-wp" type="number" inputmode="numeric" value="110"></div>
+      <div class="fld"><label for="is-rd">Rest time</label><input id="is-rd" value="2:00" inputmode="numeric"></div>
+      <div class="fld"><label for="is-rp">Rest % FTP</label><input id="is-rp" type="number" inputmode="numeric" value="55"></div>
+    </div>
+    <div class="row"><button class="btn pri sm" id="is-add">Add set</button><button class="btn sm" id="is-cancel">Cancel</button></div>
+  </div>
+  <p class="err" id="bd-err" hidden></p>
+  <div class="row">
+    <button class="btn pri" id="bd-save">Save session</button>
+    <button class="btn" id="bd-cancel">Cancel</button>
+    <button class="btn danger" id="bd-del" hidden style="margin-left:auto">Delete session</button>
+  </div>
+</main>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -389,7 +501,7 @@ function toast(msg) {
 function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 /* ---------- settings ---------- */
-const DEF = { ftp: 150, weight: 75, units: 'km', sound: true, vibrate: true, autoPause: true, wid: 'free' };
+const DEF = { ftp: 150, weight: 75, units: 'km', sound: true, vibrate: true, autoPause: true, wid: 'free', ghost: true, scenery: true };
 const SET = Object.assign({}, DEF, readJSON('orbit.settings') || {});
 const saveSet = () => writeJSON('orbit.settings', SET);
 const KM = () => SET.units !== 'mi';
@@ -424,6 +536,31 @@ const WORKOUTS = [
     steps: [Rp(300, .45, .60, 'Warm up'), ...rep(6, [St(60, .60, .70, 'Spin up', [105, 115]), St(120, .60, .70, 'Settle', [85, 90])]), Rp(300, .60, .40, 'Cool down')] },
   { id: 'ramp', name: 'Ramp test', blurb: 'Sets your FTP. One-minute steps climb by 20 W until you can’t hold them; then end the ride.', ramp: true }
 ];
+// Sessions Nick builds himself. Stored as edited (percent of FTP), converted when used.
+let customs = (() => { const v = readJSON('orbit.sessions'); return Array.isArray(v) ? v : []; })();
+const saveCustoms = () => writeJSON('orbit.sessions', customs);
+function toWorkout(c) {
+  return {
+    id: c.id, name: c.name, blurb: c.blurb || 'Your own session.', custom: true,
+    steps: c.steps.map(t => t.kind === 'ramp'
+      ? { d: t.d, ramp: [t.a / 100, t.b / 100], label: t.label || 'Ramp' }
+      : { d: t.d, lo: t.a / 100, hi: t.b / 100, label: t.label || 'Steady', c: t.c0 && t.c1 ? [t.c0, t.c1] : undefined })
+  };
+}
+const allWorkouts = () => [...WORKOUTS, ...customs.map(toWorkout)];
+const findWorkout = id => allWorkouts().find(x => x.id === id) || WORKOUTS[0];
+
+// Best average power over fixed durations: the power curve.
+const CURVE = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+function bestOf(P, sec) {
+  const n = P.length; if (n < sec) return null;
+  let s = 0; for (let i = 0; i < sec; i++) s += P[i];
+  let b = s; for (let i = sec; i < n; i++) { s += P[i] - P[i - sec]; if (s > b) b = s; }
+  return Math.round(b / sec);
+}
+const curveOf = P => CURVE.map(sec => bestOf(P, sec));
+const durName = sec => sec < 60 ? `${sec} s` : sec < 3600 ? `${sec / 60} min` : '1 hour';
+
 // Concrete steps in watts for a given FTP.
 function stepsFor(w, ftp) {
   if (w.ramp) {
@@ -703,6 +840,7 @@ const DB = {
   },
   save(sum, track) { return this.run(['rides', 'tracks'], 'readwrite', t => { t.objectStore('tracks').put(track); return t.objectStore('rides').put(sum); }); },
   rides() { return this.run(['rides'], 'readonly', t => t.objectStore('rides').getAll()); },
+  putRide(sum) { return this.run(['rides'], 'readwrite', t => t.objectStore('rides').put(sum)); },
   ride(id) { return this.run(['rides'], 'readonly', t => t.objectStore('rides').get(id)); },
   track(id) { return this.run(['tracks'], 'readonly', t => t.objectStore('tracks').get(id)); },
   del(id) { return this.run(['rides', 'tracks'], 'readwrite', t => { t.objectStore('tracks').delete(id); t.objectStore('rides').delete(id); }); }
@@ -710,14 +848,14 @@ const DB = {
 
 /* ---------- the ride ---------- */
 let ride = null, ticker = null;
-function newRide(w) {
+function newRide(w, ghost) {
   const steps = stepsFor(w, SET.ftp);
   const top = w.ramp ? SET.ftp * 1.6 : Math.max(SET.ftp * 1.6, steps ? Math.max(...steps.map(s => Math.max(s.hi, s.hi2 || 0))) * 1.15 : 0);
   return {
     id: 'r' + Date.now(), created: Date.now(), start: null, wid: w.id, wname: w.name, ramp: !!w.ramp,
     ftp: SET.ftp, weight: SET.weight, demo: bike.proto === 'sim', steps, top,
     samples: [], moving: 0, dist: 0, work: 0, state: 'ready', lastActive: 0, lastTick: Date.now(), lastCp: 0,
-    cueStep: null, cueLeft: ''
+    cueStep: null, cueLeft: '', ghost: ghost || null
   };
 }
 function beginRide(r) {
@@ -729,7 +867,113 @@ function beginRide(r) {
   if (ride.steps) profileSVG($('#st-prof'), ride.steps, ride.ftp, ride.top);
   ride.lastTick = Date.now();
   clearInterval(ticker); ticker = setInterval(tick, 1000);
+  rideColors();
   renderRide(); checkpoint();
+  startScene();
+}
+function goFull() { try { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch {} }
+function leaveFull() { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {} }
+
+/* ---------- ghost: your best past ride of the same session ---------- */
+async function pickGhost(w, demo) {
+  if (!SET.ghost) return null;
+  let rides = [];
+  try { rides = await DB.rides(); } catch {}
+  const cand = rides.filter(r => !!r.demo === !!demo && r.wid === w.id && r.dur >= 300 && r.avgS > 0).sort((a, b) => b.avgS - a.avgS);
+  if (!cand.length) return null;
+  let tr = null;
+  try { tr = await DB.track(cand[0].id); } catch {}
+  if (!tr || !tr.samples || !tr.samples.length) return null;
+  return { date: cand[0].start, dur: cand[0].dur, d: tr.samples.map(x => x[6]) };
+}
+// metres the ghost had covered after t seconds of moving time
+const ghostAt = (g, t) => g.d.length ? g.d[clamp(Math.floor(t) - 1, 0, g.d.length - 1)] : 0;
+const shortDate = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function fmtGap(m) { m = Math.abs(m); return KM() ? (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2)} km`) : (m < 1609 ? `${Math.round(m * 1.0936)} yd` : `${(m / 1609.344).toFixed(2)} mi`); }
+
+/* ---------- moving landscape ---------- */
+const scene = { raf: 0, last: 0, z: [] };
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rideColors() {
+  const cs = getComputedStyle($('#v-ride'));
+  scene.z = ZONES.map(z => cs.getPropertyValue(z.c).trim() || '#86b2f2');
+  scene.fg = cs.getPropertyValue('--fg').trim() || '#f1f3ee';
+  scene.fg2 = cs.getPropertyValue('--fg2').trim() || '#bcc5c1';
+}
+function rgba(hex, a) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return `rgba(134,178,242,${a})`;
+  const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function startScene() {
+  const cv = $('#r-scene');
+  cv.hidden = !SET.scenery;
+  cancelAnimationFrame(scene.raf); scene.raf = 0;
+  if (!SET.scenery) return;
+  if (reduceMotion()) { drawScene(cv); return; }  // redrawn once a second from tick()
+  const loop = t => {
+    scene.raf = requestAnimationFrame(loop);
+    if (t - scene.last < 33 || document.hidden || !ride) return;
+    scene.last = t; drawScene(cv);
+  };
+  scene.raf = requestAnimationFrame(loop);
+}
+function stopScene() { cancelAnimationFrame(scene.raf); scene.raf = 0; }
+const ridge = (x, s) => .5 + .5 * (Math.sin(x + s) * .5 + Math.sin(x * 2.3 + s * 1.7) * .3 + Math.sin(x * 5.1 + s * 2.9) * .2);
+function drawScene(cv) {
+  if (!ride) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const now = Date.now();
+  const rolling = ride.state === 'riding' && fresh(now);
+  const d = ride.dist + (rolling ? live.speed * Math.min(1.2, (now - ride.lastTick) / 1000) / 3.6 : 0);
+  const p3 = fresh(now) ? powerOver(now, 3000) : 0;
+  const zc = scene.z[zoneOf(p3, ride.ftp)] || '#86b2f2';
+  // sky
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#05070a'); sky.addColorStop(.6, '#0a0f13'); sky.addColorStop(1, '#0d1317');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  const hy = h * .66, sx = w * .74;
+  const glow = g.createRadialGradient(sx, hy, 0, sx, hy, Math.max(w, h) * .7);
+  glow.addColorStop(0, rgba(zc, .26)); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  // the sun: a disc inside two rings in golden ratio
+  const sr = Math.min(w, h) * .055;
+  g.fillStyle = rgba(zc, .55); g.beginPath(); g.arc(sx, hy - sr * 1.4, sr, 0, 7); g.fill();
+  g.strokeStyle = rgba(zc, .22); g.lineWidth = 1;
+  for (const k of [1.618, 2.618]) { g.beginPath(); g.arc(sx, hy - sr * 1.4, sr * k, 0, 7); g.stroke(); }
+  // three ridges, far to near, moving at different speeds
+  const layers = [
+    { p: .03, base: .64, amp: .12, col: '#18212a', seed: 1.3, f: 170 },
+    { p: .12, base: .72, amp: .09, col: '#121a20', seed: 4.1, f: 120 },
+    { p: .45, base: .82, amp: .06, col: '#0c1115', seed: 7.7, f: 80, edge: true }];
+  for (const L of layers) {
+    const off = d * L.p * 2.2;
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w + 6; x += 6) g.lineTo(x, h * L.base - h * L.amp * ridge((x + off) / L.f, L.seed));
+    g.lineTo(w, h); g.closePath(); g.fillStyle = L.col; g.fill();
+    if (L.edge) {
+      g.beginPath();
+      for (let x = 0; x <= w + 6; x += 6) { const y = h * L.base - h * L.amp * ridge((x + off) / L.f, L.seed); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.strokeStyle = rgba(zc, .28); g.lineWidth = 1.2; g.stroke();
+    }
+  }
+  // road with moving dashes
+  const ry = h * .93;
+  g.fillStyle = '#080b0e'; g.fillRect(0, ry - 1, w, h - ry + 1);
+  g.strokeStyle = 'rgba(232,235,230,.16)'; g.lineWidth = 2; g.setLineDash([16, 24]);
+  g.lineDashOffset = (d * 6) % 40; g.beginPath(); g.moveTo(0, ry); g.lineTo(w, ry); g.stroke(); g.setLineDash([]);
+  // rider and ghost
+  const rx = w * .42;
+  if (ride.ghost) {
+    const gap = d - ghostAt(ride.ghost, ride.moving);            // positive: you are ahead
+    let gx = rx - gap * 1.4; const off = gx < 14 || gx > w - 14; gx = clamp(gx, 14, w - 14);
+    g.strokeStyle = scene.fg2; g.lineWidth = 1.5; g.beginPath(); g.arc(gx, ry - 7, 6, 0, 7); g.stroke();
+    if (off) { g.fillStyle = scene.fg2; g.beginPath(); const dir = gx < rx ? -1 : 1; g.moveTo(gx + dir * 12, ry - 7); g.lineTo(gx + dir * 6, ry - 11); g.lineTo(gx + dir * 6, ry - 3); g.fill(); }
+  }
+  g.shadowColor = zc; g.shadowBlur = 14; g.fillStyle = scene.fg;
+  g.beginPath(); g.arc(rx, ry - 7, 6, 0, 7); g.fill(); g.shadowBlur = 0;
 }
 function tick() {
   if (!ride || ride.state === 'ended') return;
@@ -763,6 +1007,7 @@ function tick() {
   }
   if (now - ride.lastCp > 10000) checkpoint();
   renderRide();
+  if (SET.scenery && reduceMotion()) drawScene($('#r-scene'));
 }
 function cues() {
   if (!ride.steps) return;
@@ -806,7 +1051,7 @@ async function finishRide() {
   clearInterval(ticker); ticker = null;
   writeJSON('orbit.live', ride);                // latest seconds, in case the save fails
   const fromRide = view === 'ride';
-  ride.state = 'ended'; sleepScreen();
+  ride.state = 'ended'; sleepScreen(); stopScene(); leaveFull();
   const r = ride;
   if (r.samples.length < 30) {
     dropKey('orbit.live'); ride = null;
@@ -814,6 +1059,17 @@ async function finishRide() {
     goHome(true); return;
   }
   const sum = summarize(r);
+  sum.records = [];
+  try {
+    const prev = await DB.rides();
+    const pb = CURVE.map(() => null);
+    for (const q of prev) {
+      if (!!q.demo !== !!sum.demo || !q.curve || q.id === sum.id) continue;
+      q.curve.forEach((v, i) => { if (v != null && (pb[i] == null || v > pb[i])) pb[i] = v; });
+    }
+    sum.records = CURVE.map((sec, i) => sum.curve[i] != null && pb[i] != null && sum.curve[i] > pb[i] ? { sec, w: sum.curve[i], prev: pb[i] } : null).filter(Boolean);
+  } catch {}
+  if (r.ghost) sum.ghost = { date: r.ghost.date, diff: Math.round(r.dist - ghostAt(r.ghost, r.moving)) };
   try {
     await DB.save(sum, { id: r.id, samples: r.samples, steps: r.steps });
     dropKey('orbit.live'); ride = null;
@@ -842,12 +1098,8 @@ function summarize(r) {
     for (let i = 0; i < n; i++) { win += P[i]; if (i >= 30) win -= P[i - 30]; if (i >= 29) { acc += Math.pow(win / 30, 4); k++; } }
     np = Math.pow(acc / k, .25);
   }
-  const best = sec => {
-    if (n < sec) return null;
-    let s = 0; for (let i = 0; i < sec; i++) s += P[i];
-    let b = s; for (let i = sec; i < n; i++) { s += P[i] - P[i - sec]; if (s > b) b = s; }
-    return Math.round(b / sec);
-  };
+  const curve = curveOf(P);
+  const best = sec => curve[CURVE.indexOf(sec)];
   const zones = [0, 0, 0, 0, 0, 0]; for (const p of P) zones[zoneOf(p, r.ftp)]++;
   const IF = r.ftp ? np / r.ftp : 0;
   return {
@@ -857,7 +1109,7 @@ function summarize(r) {
     tss: Math.round(r.moving * np * IF / (r.ftp * 3600) * 100),
     avgC: nc ? Math.round(sc / nc) : 0, maxC, avgHr: nh ? Math.round(sh / nh) : 0, maxHr: maxH,
     kcal: Math.round(r.work / 1000 / (4.184 * .24)), // mechanical work at ~24% gross efficiency
-    best: { 60: best(60), 300: best(300), 1200: best(1200) }, zones,
+    best: { 60: best(60), 300: best(300), 1200: best(1200) }, curve, zones,
     avgS: r.moving ? r.dist / r.moving * 3.6 : 0
   };
 }
@@ -920,8 +1172,11 @@ function drawChart(cv, samples, opt) {
 /* ---------- views ---------- */
 let view = 'home';
 function show(v) {
-  for (const id of ['home', 'ride', 'sum', 'hist']) $('#v-' + id).hidden = id !== v;
+  for (const id of ['home', 'ride', 'sum', 'hist', 'prog', 'build']) $('#v-' + id).hidden = id !== v;
   view = v; window.scrollTo(0, 0);
+  document.body.classList.toggle('riding', v === 'ride');
+  if (v !== 'ride') stopScene();
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = v === 'ride' ? '#07090b' : (m.media.includes('dark') ? '#101418' : '#f4f5f2');
 }
 function goHome(replace) {
   show('home'); renderHome();
@@ -954,7 +1209,7 @@ function renderDevices() {
 }
 function renderSessions() {
   const box = $('#wo'); box.innerHTML = '';
-  for (const w of WORKOUTS) {
+  for (const w of allWorkouts()) {
     const steps = stepsFor(w, SET.ftp);
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-pressed', String(SET.wid === w.id)); b.dataset.id = w.id;
@@ -969,11 +1224,17 @@ function renderSessions() {
     }
     b.addEventListener('click', () => { SET.wid = w.id; saveSet(); renderSessions(); renderStart(); });
     box.appendChild(b);
+    if (w.custom && SET.wid === w.id) {
+      const e = document.createElement('button'); e.type = 'button'; e.className = 'btn sm wo-edit'; e.textContent = `Edit ${w.name}`;
+      e.addEventListener('click', () => openBuilder(w.id)); box.appendChild(e);
+    }
   }
+  const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'wo-new'; nb.textContent = '+ Build a session';
+  nb.addEventListener('click', () => openBuilder(null)); box.appendChild(nb);
   $('#ftp-note').textContent = `Targets from FTP ${SET.ftp} W`;
 }
 function renderStart() {
-  const w = WORKOUTS.find(x => x.id === SET.wid) || WORKOUTS[0];
+  const w = findWorkout(SET.wid);
   const b = $('#b-start');
   b.textContent = bike.status === 'on' ? `Start ${w.name}` : (bike.status === 'connecting' ? 'Connecting…' : 'Connect bike to start');
   b.disabled = !hasBT && bike.status !== 'on';
@@ -983,6 +1244,14 @@ async function renderRecent() {
   let rides = [];
   try { rides = await DB.rides(); } catch {}
   rides.sort((a, b) => b.start - a.start);
+  const real = rides.filter(r => !r.demo), ws = weekStart(Date.now());
+  const wk = real.filter(r => r.start >= ws);
+  const wkEl = $('#week');
+  wkEl.hidden = !real.length;
+  if (real.length) {
+    const f = fitness(real);
+    wkEl.innerHTML = `<span><b class="num">${fmtT(wk.reduce((a, r) => a + r.dur, 0))}</b>this week</span><span><b class="num">${wk.length}</b>ride${wk.length === 1 ? '' : 's'}</span><span><b class="num">${Math.round(f.ctl)}</b>fitness</span><span><b class="num">${f.tsb > 0 ? '+' : ''}${Math.round(f.tsb)}</b>form</span>`;
+  }
   const box = $('#recent');
   box.innerHTML = '';
   if (!rides.length) { box.innerHTML = '<div class="empty">Your rides will appear here.</div>'; $('#b-all').hidden = true; return; }
@@ -1011,6 +1280,7 @@ function renderHome() {
   const put = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
   put('#s-ftp', SET.ftp); put('#s-wt', SET.weight); put('#s-un', SET.units);
   $('#s-snd').checked = SET.sound; $('#s-vib').checked = SET.vibrate; $('#s-ap').checked = SET.autoPause;
+  $('#s-gh').checked = SET.ghost; $('#s-sc').checked = SET.scenery;
 }
 
 function setMet(id, val, unit) {
@@ -1048,6 +1318,21 @@ function renderRide() {
   const zc = `var(${ZONES[z].c})`;
   $('#g-pw').setAttribute('stroke-dasharray', arc(p3 / ride.top));
   $('#g-pw').setAttribute('stroke', p3 ? zc : 'var(--line)');
+  $('#g-pw').style.setProperty('--glow', p3 ? zc : 'transparent');
+  $('#gauge').style.setProperty('--glow', p3 ? zc : 'transparent');
+  const pulse = $('#g-pulse');
+  if (c > 20 && ride.state === 'riding') {
+    const dur = (60 / c).toFixed(2) + 's';
+    if (Math.abs((ride.pulseC || 0) - c) > 3) { pulse.style.animationDuration = dur; ride.pulseC = c; }
+    pulse.style.animationPlayState = 'running';
+  } else pulse.style.animationPlayState = 'paused';
+  const gh = $('#r-ghost');
+  if (ride.ghost && ride.moving > 5) {
+    const gap = ride.dist - ghostAt(ride.ghost, ride.moving);
+    gh.hidden = false;
+    gh.lastElementChild.innerHTML = `Ghost of ${esc(shortDate(ride.ghost.date))}: <b>${fmtGap(gap)} ${gap >= 0 ? 'ahead' : 'behind'}</b>` + (ride.moving > ride.ghost.dur ? ' · its ride has ended' : '');
+  } else gh.hidden = !ride.ghost;
+  if (ride.ghost && ride.moving <= 5) gh.lastElementChild.textContent = `Racing your best ${ride.wname} (${shortDate(ride.ghost.date)})`;
   $('#g-cad').setAttribute('stroke-dasharray', arc(c / 130));
   if (T) {
     $('#g-band').setAttribute('stroke-dasharray', band(T.lo / ride.top, T.hi / ride.top));
@@ -1129,6 +1414,12 @@ async function openSummary(id, mode) {
     sync(); ftpBox.appendChild(btn);
   } else ftpBox.hidden = true;
 
+  const rec = $('#su-rec'), parts = [];
+  if (sum.records && sum.records.length) parts.push(`<div class="eyebrow">New personal record${sum.records.length > 1 ? 's' : ''}</div><div class="recs">` +
+    sum.records.map(x => `<div><b class="num">${x.w} W</b><span>best ${durName(x.sec)} · was ${x.prev} W</span></div>`).join('') + '</div>');
+  if (sum.ghost) parts.push(`<p style="margin:0">${sum.ghost.diff >= 0 ? 'You beat' : 'You finished behind'} your ghost of ${esc(shortDate(sum.ghost.date))} by <b>${fmtGap(sum.ghost.diff)}</b>.</p>`);
+  rec.hidden = !parts.length; rec.innerHTML = parts.join('');
+
   const rows = [
     ['Average power', `${sum.avgP} W`], ['Maximum power', `${sum.maxP} W`],
     ['Normalized power', `${sum.np} W`], ['Intensity factor', sum.IF.toFixed(2) + ` <small>FTP ${sum.ftp} W</small>`], ['Training stress score', sum.tss],
@@ -1174,7 +1465,234 @@ addEventListener('popstate', e => {
   if (view === 'ride' && ride) { history.pushState({ v: 'ride' }, ''); toast('Use End ride to finish'); return; }
   sumOnStack = false;
   const v = e.state && e.state.v;
-  if (v === 'hist') openHistory(false); else goHome(false);
+  if (v === 'hist') openHistory(false); else if (v === 'prog') openProgress(false); else goHome(false);
+});
+
+/* ---------- progress ---------- */
+function weekStart(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); }
+const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+// Fitness (CTL, 42-day) and fatigue (ATL, 7-day) as exponentially weighted daily training stress.
+function fitness(rides, days = 90) {
+  const tss = new Map();
+  for (const r of rides) tss.set(dayKey(r.start), (tss.get(dayKey(r.start)) || 0) + (r.tss || 0));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const first = new Date(Math.min(...rides.map(r => r.start), today.getTime())); first.setHours(0, 0, 0, 0);
+  const from = new Date(today); from.setDate(from.getDate() - (days - 1));
+  let ctl = 0, atl = 0; const out = [];
+  for (const d = new Date(Math.min(first.getTime(), from.getTime())); d <= today; d.setDate(d.getDate() + 1)) {
+    const t = tss.get(dayKey(d.getTime())) || 0;
+    ctl += (t - ctl) / 42; atl += (t - atl) / 7;
+    if (d >= from) out.push({ t: d.getTime(), ctl, atl });
+  }
+  const last = out[out.length - 1] || { ctl: 0, atl: 0 };
+  return { series: out, ctl: last.ctl, atl: last.atl, tsb: last.ctl - last.atl };
+}
+function niceMax(v) { if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * e >= v) return m * e; return 10 * e; }
+const T = (x, y, txt, anchor = 'middle', extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="10" fill="var(--fg3)" text-anchor="${anchor}" ${extra}>${txt}</text>`;
+function gridY(L, R, top, bot, max, fmt, ticks = 2) {
+  let h = '';
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks, y = bot - (bot - top) * i / ticks;
+    h += `<line x1="${L}" x2="${R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>` + T(L - 5, y + 3.5, fmt(v), 'end');
+  }
+  return h;
+}
+function svgWeeks(svg, weeks) {
+  const L = 34, R = 336, top = 8, bot = 104, max = niceMax(Math.max(...weeks.map(w => w.h), .5));
+  let h = gridY(L, R, top, bot, max, v => v && v < 1 ? Math.round(v * 60) + ' min' : (Math.round(v * 10) / 10) + ' h');
+  const bw = (R - L) / weeks.length;
+  weeks.forEach((w, i) => {
+    const bh = (bot - top) * w.h / max, x = L + i * bw + bw * .2, wd = bw * .6, last = i === weeks.length - 1;
+    if (w.h > 0) h += `<rect x="${x.toFixed(1)}" y="${(bot - bh).toFixed(1)}" width="${wd.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="var(--acc)" fill-opacity="${last ? 1 : .55}"><title>${esc(w.label)}: ${fmtT(w.h * 3600)}</title></rect>`;
+    if (i % 3 === 2 || last) h += T(x + wd / 2, bot + 16, last ? 'This week' : esc(w.label));
+  });
+  svg.innerHTML = h;
+}
+function svgFit(svg, series) {
+  const L = 28, R = 336, top = 8, bot = 116, n = series.length;
+  const max = niceMax(Math.max(10, ...series.map(d => Math.max(d.ctl, d.atl))));
+  let h = gridY(L, R, top, bot, max, v => Math.round(v));
+  const X = i => L + (R - L) * i / Math.max(1, n - 1), Y = v => bot - (bot - top) * v / max;
+  const line = (k, col, w) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" points="${series.map((d, i) => X(i).toFixed(1) + ',' + Y(d[k]).toFixed(1)).join(' ')}"/>`;
+  h += line('atl', 'var(--hr)', 1.25) + line('ctl', 'var(--acc)', 2);
+  if (n) h += `<circle cx="${X(n - 1)}" cy="${Y(series[n - 1].ctl).toFixed(1)}" r="3" fill="var(--acc)"/>`;
+  for (const back of [89, 60, 30, 0]) { const i = n - 1 - back; if (i >= 0) h += T(X(i), bot + 16, back ? shortDate(series[i].t) : 'Today', back === 89 ? 'start' : back === 0 ? 'end' : 'middle'); }
+  svg.innerHTML = h;
+}
+function svgCurve(svg, all, recent) {
+  const L = 34, R = 336, top = 8, bot = 124;
+  const vals = [...all, ...recent].filter(v => v != null);
+  const max = niceMax(Math.max(100, ...vals));
+  let h = gridY(L, R, top, bot, max, v => Math.round(v) + ' W');
+  const lx = Math.log(CURVE[0]), rx = Math.log(CURVE[CURVE.length - 1]);
+  const X = sec => L + (R - L) * (Math.log(sec) - lx) / (rx - lx), Y = v => bot - (bot - top) * v / max;
+  const line = (arr, col, w) => { const pts = CURVE.map((sec, i) => arr[i] != null ? X(sec).toFixed(1) + ',' + Y(arr[i]).toFixed(1) : null).filter(Boolean); return pts.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" points="${pts.join(' ')}"/>` : ''; };
+  h += line(recent, 'var(--fg2)', 1.25) + line(all, 'var(--acc)', 2);
+  CURVE.forEach((sec, i) => { if (all[i] != null) h += `<circle cx="${X(sec).toFixed(1)}" cy="${Y(all[i]).toFixed(1)}" r="2.4" fill="var(--acc)"/>`; });
+  for (const [sec, lb] of [[5, '5 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [1200, '20 min'], [3600, '1 h']]) h += T(X(sec), bot + 16, lb, sec === 5 ? 'start' : sec === 3600 ? 'end' : 'middle');
+  svg.innerHTML = h;
+}
+async function openProgress(push = true) {
+  show('prog'); if (push) history.pushState({ v: 'prog' }, '');
+  let rides = [];
+  try { rides = (await DB.rides()).filter(r => !r.demo); } catch {}
+  for (const r of rides) if (!r.curve) {  // rides saved before the power curve existed
+    try { const t = await DB.track(r.id); if (t) { r.curve = curveOf(t.samples.map(x => x[1])); await DB.putRide(r); } } catch {}
+  }
+  $('#pg-empty').hidden = !!rides.length; $('#pg-body').hidden = !rides.length;
+  if (!rides.length) return;
+  const f = fitness(rides), ws = weekStart(Date.now());
+  const wk = rides.filter(r => r.start >= ws);
+  const formWord = f.tsb > 5 ? 'fresh' : f.tsb < -10 ? 'tired' : 'balanced';
+  $('#pg-big').innerHTML = [
+    ['This week', fmtT(wk.reduce((a, r) => a + r.dur, 0)), ''],
+    ['Rides this week', wk.length, `${distU(wk.reduce((a, r) => a + r.dist, 0)).toFixed(1)} ${dU()}`],
+    ['Fitness', Math.round(f.ctl), 'load'], ['Form', (f.tsb > 0 ? '+' : '') + Math.round(f.tsb), formWord]
+  ].map(([k, v, u]) => `<div><span>${k}</span><b class="num">${esc(v)}<small>${esc(u)}</small></b></div>`).join('');
+  const weeks = [];
+  for (let i = 11; i >= 0; i--) {
+    const a = new Date(ws); a.setDate(a.getDate() - 7 * i); const b = new Date(a); b.setDate(b.getDate() + 7);
+    weeks.push({ label: shortDate(a.getTime()), h: rides.filter(r => r.start >= a.getTime() && r.start < b.getTime()).reduce((s, r) => s + r.dur, 0) / 3600 });
+  }
+  svgWeeks($('#pg-weeks'), weeks);
+  svgFit($('#pg-fit'), f.series);
+  const cut = Date.now() - 42 * 864e5;
+  const bestBy = list => CURVE.map((_, i) => { let b = null, at = null; for (const r of list) { const v = r.curve && r.curve[i]; if (v != null && (b == null || v > b)) { b = v; at = r.start; } } return { w: b, at }; });
+  const all = bestBy(rides), recent = bestBy(rides.filter(r => r.start >= cut));
+  svgCurve($('#pg-curve'), all.map(x => x.w), recent.map(x => x.w));
+  $('#pg-rec').innerHTML = CURVE.map((sec, i) => all[i].w == null ? '' :
+    `<tr><td>${durName(sec)}</td><td>${all[i].w} W <small>${SET.weight ? (all[i].w / SET.weight).toFixed(1) + ' W/kg · ' : ''}${esc(shortDate(all[i].at))}</small></td></tr>`).join('');
+}
+
+/* ---------- session builder ---------- */
+let bd = null, bdUid = 0;
+function parseDur(str) {
+  const parts = String(str).trim().split(':').map(x => x.trim() === '' ? NaN : Number(x));
+  if (!parts.length || parts.some(x => !isFinite(x) || x < 0)) return null;
+  const [a, b, c] = parts;
+  return Math.round(parts.length === 1 ? a * 60 : parts.length === 2 ? a * 60 + b : a * 3600 + b * 60 + c);
+}
+const fmtDur = sec => fmtT(sec);
+const newStep = (kind, d, a, b, label) => ({ u: ++bdUid, kind, d, a, b, c0: null, c1: null, label });
+function openBuilder(id) {
+  const src = id ? customs.find(c => c.id === id) : null;
+  bd = src ? JSON.parse(JSON.stringify(src)) : {
+    id: null, name: '', blurb: '',
+    steps: [newStep('ramp', 300, 45, 65, 'Warm up'), newStep('steady', 600, 76, 85, 'Main set'), newStep('ramp', 300, 60, 40, 'Cool down')]
+  };
+  bd.steps.forEach(t => t.u = ++bdUid);
+  show('build'); history.pushState({ v: 'build' }, '');
+  $('#bd-title').textContent = src ? 'Edit session' : 'New session';
+  $('#bd-name').value = bd.name; $('#bd-blurb').value = bd.blurb || '';
+  $('#bd-del').hidden = !src; $('#bd-err').hidden = true; $('#bd-setform').hidden = true;
+  renderSteps();
+}
+const draftWorkout = () => toWorkout({ ...bd, steps: bd.steps.filter(t => t.d > 0 && isFinite(t.a) && isFinite(t.b)) });
+function renderSteps() {
+  const box = $('#bd-steps'); box.innerHTML = '';
+  bd.steps.forEach((t, i) => {
+    const el = document.createElement('div'); el.className = 'bstep'; el.dataset.u = t.u;
+    const ramp = t.kind === 'ramp', u = t.u;
+    el.innerHTML = `<div class="bs-h"><input id="bl-${u}" data-f="label" value="${esc(t.label || '')}" maxlength="30" aria-label="Step name" placeholder="Step name">
+      <div class="bs-ctl">
+        <button type="button" data-act="up" aria-label="Move up" ${i ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button type="button" data-act="down" aria-label="Move down" ${i < bd.steps.length - 1 ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button type="button" data-act="dup" aria-label="Duplicate step"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button type="button" data-act="del" aria-label="Remove step" ${bd.steps.length > 1 ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div></div>
+      <div class="bs-g">
+        <div class="fld"><label for="bk-${u}">Type</label><select id="bk-${u}" data-f="kind"><option value="steady"${ramp ? '' : ' selected'}>Steady</option><option value="ramp"${ramp ? ' selected' : ''}>Ramp</option></select></div>
+        <div class="fld"><label for="bt-${u}">Time (m:ss)</label><input id="bt-${u}" data-f="d" value="${fmtDur(t.d)}" inputmode="numeric"></div>
+        <div class="fld"><label for="ba-${u}">${ramp ? 'Start' : 'From'} % FTP</label><input id="ba-${u}" data-f="a" type="number" inputmode="numeric" value="${t.a}"></div>
+        <div class="fld"><label for="bb-${u}">${ramp ? 'End' : 'To'} % FTP</label><input id="bb-${u}" data-f="b" type="number" inputmode="numeric" value="${t.b}"></div>
+        ${ramp ? '' : `<div class="fld"><label for="bc-${u}">Cadence rpm (optional)</label><div class="pair"><input id="bc-${u}" data-f="c0" type="number" inputmode="numeric" placeholder="min" value="${t.c0 || ''}"><span class="muted">–</span><input id="bd2-${u}" data-f="c1" type="number" inputmode="numeric" placeholder="max" value="${t.c1 || ''}" aria-label="Cadence maximum"></div></div>`}
+      </div>
+      <div class="bs-w num" id="bw-${u}"></div>`;
+    box.appendChild(el);
+  });
+  renderPreview();
+}
+function renderPreview() {
+  const w = draftWorkout(), steps = stepsFor(w, SET.ftp) || [];
+  bd.steps.forEach(t => {
+    const el = $(`#bw-${t.u}`); if (!el) return;
+    const z = ZONES[zoneOf(((t.a + t.b) / 2) / 100 * SET.ftp, SET.ftp)];
+    el.closest('.bstep').style.setProperty('--sc', `var(${z.c})`);
+    el.textContent = isFinite(t.a) && isFinite(t.b) ? (t.kind === 'ramp'
+      ? `About ${Math.round(t.a / 100 * SET.ftp)} → ${Math.round(t.b / 100 * SET.ftp)} W · ${z.n}`
+      : `${Math.round(Math.min(t.a, t.b) / 100 * SET.ftp)}–${Math.round(Math.max(t.a, t.b) / 100 * SET.ftp)} W · ${z.n}`) : '';
+  });
+  const svg = $('#bd-prof');
+  if (steps.length) profileSVG(svg, steps, SET.ftp, Math.max(SET.ftp * 1.5, ...steps.map(t => Math.max(t.hi, t.hi2 || 0))));
+  else svg.innerHTML = '';
+  $('#bd-sum').textContent = `${bd.steps.length} step${bd.steps.length === 1 ? '' : 's'} · ${fmtT(totalOf(steps))} · targets from FTP ${SET.ftp} W`;
+}
+$('#bd-steps').addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f || f === 'kind') return;
+  const t = bd.steps.find(x => x.u === +e.target.closest('.bstep').dataset.u); if (!t) return;
+  const v = e.target.value;
+  if (f === 'label') t.label = v;
+  else if (f === 'd') { const d = parseDur(v); t.d = d == null ? 0 : d; }
+  else t[f] = v === '' ? (f[0] === 'c' ? null : NaN) : Number(v);
+  renderPreview();
+});
+$('#bd-steps').addEventListener('change', e => {
+  if (e.target.dataset.f !== 'kind') return;
+  const t = bd.steps.find(x => x.u === +e.target.closest('.bstep').dataset.u);
+  if (t) { t.kind = e.target.value; if (t.kind === 'ramp') { t.c0 = t.c1 = null; } renderSteps(); }
+});
+$('#bd-steps').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = bd.steps.findIndex(x => x.u === +b.closest('.bstep').dataset.u); if (i < 0) return;
+  const act = b.dataset.act, S = bd.steps;
+  if (act === 'up' && i > 0) [S[i - 1], S[i]] = [S[i], S[i - 1]];
+  if (act === 'down' && i < S.length - 1) [S[i + 1], S[i]] = [S[i], S[i + 1]];
+  if (act === 'dup') S.splice(i + 1, 0, { ...S[i], u: ++bdUid });
+  if (act === 'del' && S.length > 1) S.splice(i, 1);
+  renderSteps();
+});
+$('#bd-add').addEventListener('click', () => { if (bd.steps.length >= 100) return; bd.steps.push(newStep('steady', 300, 65, 75, 'Steady')); renderSteps(); });
+$('#bd-set').addEventListener('click', () => { $('#bd-setform').hidden = false; $('#is-n').focus(); });
+$('#is-cancel').addEventListener('click', () => { $('#bd-setform').hidden = true; });
+$('#is-add').addEventListener('click', () => {
+  const n = Math.round(+$('#is-n').value), wd = parseDur($('#is-wd').value), rd = parseDur($('#is-rd').value), wp = +$('#is-wp').value, rp = +$('#is-rp').value;
+  if (!(n >= 1 && n <= 30) || !(wd >= 10) || !(rd >= 0) || !(wp >= 20 && wp <= 300) || !(rp >= 20 && rp <= 300)) { toast('Check the set: 1–30 repeats, times as m:ss, power 20–300% FTP'); return; }
+  if (bd.steps.length + n * 2 > 100) { toast('A session can have up to 100 steps'); return; }
+  for (let k = 0; k < n; k++) {
+    bd.steps.push(newStep('steady', wd, Math.max(20, wp - 4), wp + 4, `Work ${k + 1}/${n}`));
+    if (k < n - 1 && rd > 0) bd.steps.push(newStep('steady', rd, Math.max(20, rp - 5), rp + 5, 'Rest'));
+  }
+  $('#bd-setform').hidden = true; renderSteps();
+});
+$('#bd-save').addEventListener('click', () => {
+  const err = $('#bd-err'), fail = m => { err.textContent = m; err.hidden = false; };
+  bd.name = $('#bd-name').value.trim(); bd.blurb = $('#bd-blurb').value.trim();
+  if (!bd.name) return fail('Give the session a name.');
+  for (const [i, t] of bd.steps.entries()) {
+    const n = `Step ${i + 1}`;
+    if (!(t.d >= 10 && t.d <= 4 * 3600)) return fail(`${n}: time must be between 0:10 and 4:00:00.`);
+    if (!(t.a >= 20 && t.a <= 300 && t.b >= 20 && t.b <= 300)) return fail(`${n}: power must be between 20 and 300% of FTP.`);
+    if (t.kind === 'steady' && t.a > t.b) [t.a, t.b] = [t.b, t.a];
+    if ((t.c0 == null) !== (t.c1 == null)) return fail(`${n}: give both cadence numbers, or neither.`);
+    if (t.c0 != null && !(t.c0 >= 40 && t.c1 <= 160 && t.c0 <= t.c1)) return fail(`${n}: cadence must be between 40 and 160 rpm, low then high.`);
+  }
+  const out = { id: bd.id || 'c' + Date.now(), name: bd.name.slice(0, 40), blurb: bd.blurb.slice(0, 90), steps: bd.steps.map(({ u, ...t }) => t) };
+  const i = customs.findIndex(c => c.id === out.id);
+  if (i >= 0) customs[i] = out; else customs.push(out);
+  if (!saveCustoms()) return fail('Could not save on this phone: browser storage is full or blocked.');
+  SET.wid = out.id; saveSet();
+  toast(`Saved ${out.name}`);
+  history.back();
+});
+$('#bd-cancel').addEventListener('click', () => history.back());
+let bdDelArm = null;
+$('#bd-del').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!bdDelArm) { b.textContent = 'Tap again to delete'; bdDelArm = setTimeout(() => { bdDelArm = null; b.textContent = 'Delete session'; }, 3000); return; }
+  clearTimeout(bdDelArm); bdDelArm = null; b.textContent = 'Delete session';
+  customs = customs.filter(c => c.id !== bd.id); saveCustoms();
+  if (SET.wid === bd.id) { SET.wid = 'free'; saveSet(); }
+  toast('Session deleted'); history.back();
 });
 
 /* ---------- export ---------- */
@@ -1216,9 +1734,11 @@ $('#b-hr').addEventListener('click', () => (hrm.status === 'on' || hrm.status ==
 $('#b-demo').addEventListener('click', () => bike.proto === 'sim' ? disconnectBike() : startSim());
 $('#b-start').addEventListener('click', async () => {
   if (bike.status !== 'on') { await connectBike(); return; }
-  const w = WORKOUTS.find(x => x.id === SET.wid) || WORKOUTS[0];
+  goFull(); initAudio();
+  const w = findWorkout(SET.wid);
+  const ghost = await pickGhost(w, bike.proto === 'sim');
   history.pushState({ v: 'ride' }, '');
-  beginRide(newRide(w));
+  beginRide(newRide(w, ghost));
 });
 $('#b-relink').addEventListener('click', () => {
   if (bike.dev && bike.proto !== 'sim' && bike.status !== 'lost') { bike.manual = false; reconnect(); } else connectBike();
@@ -1231,6 +1751,7 @@ $('#b-hist-back').addEventListener('click', () => history.back());
 $('#b-resume').addEventListener('click', () => {
   const cp = readJSON('orbit.live'); if (!cp) return;
   cp.state = 'paused'; cp.lastTick = Date.now();
+  goFull();
   history.pushState({ v: 'ride' }, '');
   beginRide(cp);
 });
@@ -1255,6 +1776,10 @@ $('#s-un').addEventListener('change', e => { SET.units = e.target.value; saveSet
 $('#s-snd').addEventListener('change', e => { SET.sound = e.target.checked; saveSet(); });
 $('#s-vib').addEventListener('change', e => { SET.vibrate = e.target.checked; saveSet(); });
 $('#s-ap').addEventListener('change', e => { SET.autoPause = e.target.checked; saveSet(); });
+$('#s-gh').addEventListener('change', e => { SET.ghost = e.target.checked; saveSet(); });
+$('#s-sc').addEventListener('change', e => { SET.scenery = e.target.checked; saveSet(); });
+$('#b-prog').addEventListener('click', () => openProgress(true));
+$('#b-prog-back').addEventListener('click', () => history.back());
 addEventListener('resize', () => { if (view === 'ride') renderRide(); });
 addEventListener('pagehide', checkpoint);
 
