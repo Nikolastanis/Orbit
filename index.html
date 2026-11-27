@@ -175,7 +175,7 @@ h1,h2,h3{margin:0;font-weight:400}
 
 @media (orientation:landscape) and (min-width:700px) and (max-height:600px){
   #v-ride{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" "ghost ghost" "lost lost" "gauge step" "gauge mets" "gauge chart" "gauge ctl";align-items:start;max-width:1100px}
-  #v-ride > :not(.scene){max-width:none}
+  #v-ride > :not(.scene):not(.gauge){max-width:none}
   .ghost{grid-area:ghost}
   .r-top{grid-area:top} .lost{grid-area:lost} .step{grid-area:step} .gauge{grid-area:gauge;width:min(100%,78vh)} .mets{grid-area:mets} .chart{grid-area:chart} .r-ctl{grid-area:ctl}
 }
@@ -233,13 +233,13 @@ h1,h2,h3{margin:0;font-weight:400}
 /* bold ride mode: always dark, full-bleed, glowing rings over a moving landscape */
 body.riding{background:#07090b}
 body.riding::before{background:transparent}
-#v-ride{--bg:#07090b;--panel:rgba(14,18,22,.62);--raise:rgba(232,235,230,.08);--line:rgba(232,235,230,.09);--line2:rgba(232,235,230,.22);--fg:#f1f3ee;--fg2:#bcc5c1;--fg3:#8a9693;--acc:#e6c574;--ok:#86dcb4;--warn:#ecc062;--bad:#f39a83;--btn:#f1f3ee;--on-btn:#07090b;--z1:#93a0a1;--z2:#86b2f2;--z3:#86dcb4;--z4:#ecc062;--z5:#f39a83;--z6:#b9a6f5;--cad:#7ad8e8;--hr:#f19bcb;color-scheme:dark;color:var(--fg);max-width:none}
-#v-ride > :not(.scene){position:relative;z-index:1;width:100%;max-width:720px;margin-inline:auto}
+#v-ride{--bg:#07090b;--panel:rgba(12,16,20,.86);--raise:rgba(232,235,230,.08);--line:rgba(232,235,230,.09);--line2:rgba(232,235,230,.22);--fg:#f1f3ee;--fg2:#bcc5c1;--fg3:#8a9693;--acc:#e6c574;--ok:#86dcb4;--warn:#ecc062;--bad:#f39a83;--btn:#f1f3ee;--on-btn:#07090b;--z1:#93a0a1;--z2:#86b2f2;--z3:#86dcb4;--z4:#ecc062;--z5:#f39a83;--z6:#b9a6f5;--cad:#7ad8e8;--hr:#f19bcb;color-scheme:dark;color:var(--fg);max-width:none}
+#v-ride > :not(.scene):not(.gauge){position:relative;z-index:1;width:100%;max-width:720px;margin-inline:auto}
+#v-ride > .gauge{z-index:1}
 .scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
-#v-ride .step,#v-ride .mets,#v-ride .lost{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #v-ride .step{background:var(--panel)}
 #v-ride .r-clock{font-size:42px}
-#v-ride .btn{background:rgba(14,18,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#v-ride .btn{background:rgba(12,16,20,.86)}
 #v-ride .g-p{font-size:min(24vw,108px);font-weight:300}
 .glow{filter:drop-shadow(0 0 6px var(--glow,transparent))}
 .gauge::before{content:"";position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle,var(--glow,transparent) 0%,transparent 64%);opacity:.24;transition:background .7s}
@@ -888,6 +888,12 @@ async function pickGhost(w, demo) {
 }
 // metres the ghost had covered after t seconds of moving time
 const ghostAt = (g, t) => g.d.length ? g.d[clamp(Math.floor(t) - 1, 0, g.d.length - 1)] : 0;
+function ghostAtF(g, t) {   // smooth version for drawing
+  if (!g.d.length) return 0;
+  const i = clamp(Math.floor(t) - 1, -1, g.d.length - 1), k = t - Math.floor(t);
+  const a = i < 0 ? 0 : g.d[i], b = g.d[Math.min(i + 1, g.d.length - 1)];
+  return a + (b - a) * k;
+}
 const shortDate = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 function fmtGap(m) { m = Math.abs(m); return KM() ? (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2)} km`) : (m < 1609 ? `${Math.round(m * 1.0936)} yd` : `${(m / 1609.344).toFixed(2)} mi`); }
 
@@ -912,7 +918,10 @@ function startScene() {
   if (reduceMotion()) { drawScene(cv); return; }  // redrawn once a second from tick()
   const loop = t => {
     scene.raf = requestAnimationFrame(loop);
-    if (t - scene.last < 33 || document.hidden || !ride) return;
+    if (t - scene.last < 50 || document.hidden || !ride) return;
+    // when nothing moves, one frame a second is enough
+    const still = !(ride.state === 'riding' && fresh(Date.now()));
+    if (still && t - scene.last < 1000) return;
     scene.last = t; drawScene(cv);
   };
   scene.raf = requestAnimationFrame(loop);
@@ -921,13 +930,14 @@ function stopScene() { cancelAnimationFrame(scene.raf); scene.raf = 0; }
 const ridge = (x, s) => .5 + .5 * (Math.sin(x + s) * .5 + Math.sin(x * 2.3 + s * 1.7) * .3 + Math.sin(x * 5.1 + s * 2.9) * .2);
 function drawScene(cv) {
   if (!ride) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  const dpr = 1, w = cv.clientWidth, h = cv.clientHeight;   // soft art: full resolution buys nothing
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const now = Date.now();
   const rolling = ride.state === 'riding' && fresh(now);
-  const d = ride.dist + (rolling ? live.speed * Math.min(1.2, (now - ride.lastTick) / 1000) / 3.6 : 0);
+  const ahead = rolling ? Math.min(1.2, (now - ride.lastTick) / 1000) : 0;
+  const d = ride.dist + live.speed * ahead / 3.6;
   const p3 = fresh(now) ? powerOver(now, 3000) : 0;
   const zc = scene.z[zoneOf(p3, ride.ftp)] || '#86b2f2';
   // sky
@@ -967,7 +977,7 @@ function drawScene(cv) {
   // rider and ghost
   const rx = w * .42;
   if (ride.ghost) {
-    const gap = d - ghostAt(ride.ghost, ride.moving);            // positive: you are ahead
+    const gap = d - ghostAtF(ride.ghost, ride.moving + ahead);   // positive: you are ahead
     let gx = rx - gap * 1.4; const off = gx < 14 || gx > w - 14; gx = clamp(gx, 14, w - 14);
     g.strokeStyle = scene.fg2; g.lineWidth = 1.5; g.beginPath(); g.arc(gx, ry - 7, 6, 0, 7); g.stroke();
     if (off) { g.fillStyle = scene.fg2; g.beginPath(); const dir = gx < rx ? -1 : 1; g.moveTo(gx + dir * 12, ry - 7); g.lineTo(gx + dir * 6, ry - 11); g.lineTo(gx + dir * 6, ry - 3); g.fill(); }
@@ -1061,7 +1071,7 @@ async function finishRide() {
   const sum = summarize(r);
   sum.records = [];
   try {
-    const prev = await DB.rides();
+    const prev = await ensureCurves(await DB.rides());
     const pb = CURVE.map(() => null);
     for (const q of prev) {
       if (!!q.demo !== !!sum.demo || !q.curve || q.id === sum.id) continue;
@@ -1069,7 +1079,11 @@ async function finishRide() {
     }
     sum.records = CURVE.map((sec, i) => sum.curve[i] != null && pb[i] != null && sum.curve[i] > pb[i] ? { sec, w: sum.curve[i], prev: pb[i] } : null).filter(Boolean);
   } catch {}
-  if (r.ghost) sum.ghost = { date: r.ghost.date, diff: Math.round(r.dist - ghostAt(r.ghost, r.moving)) };
+  if (r.ghost) {
+    const t = Math.min(r.moving, r.ghost.dur);
+    const mine = t < r.moving ? (r.samples[Math.max(0, Math.floor(t) - 1)] || [])[6] || 0 : r.dist;
+    sum.ghost = { date: r.ghost.date, diff: Math.round(mine - ghostAt(r.ghost, t)), at: Math.round(t), ended: t < r.moving };
+  }
   try {
     await DB.save(sum, { id: r.id, samples: r.samples, steps: r.steps });
     dropKey('orbit.live'); ride = null;
@@ -1417,7 +1431,7 @@ async function openSummary(id, mode) {
   const rec = $('#su-rec'), parts = [];
   if (sum.records && sum.records.length) parts.push(`<div class="eyebrow">New personal record${sum.records.length > 1 ? 's' : ''}</div><div class="recs">` +
     sum.records.map(x => `<div><b class="num">${x.w} W</b><span>best ${durName(x.sec)} · was ${x.prev} W</span></div>`).join('') + '</div>');
-  if (sum.ghost) parts.push(`<p style="margin:0">${sum.ghost.diff >= 0 ? 'You beat' : 'You finished behind'} your ghost of ${esc(shortDate(sum.ghost.date))} by <b>${fmtGap(sum.ghost.diff)}</b>.</p>`);
+  if (sum.ghost) parts.push(`<p style="margin:0">${sum.ghost.ended ? `When your ghost of ${esc(shortDate(sum.ghost.date))} finished, at ${fmtT(sum.ghost.at)}, you were` : `Against your ghost of ${esc(shortDate(sum.ghost.date))} you finished`} <b>${fmtGap(sum.ghost.diff)} ${sum.ghost.diff >= 0 ? 'ahead' : 'behind'}</b>.</p>`);
   rec.hidden = !parts.length; rec.innerHTML = parts.join('');
 
   const rows = [
@@ -1449,7 +1463,7 @@ async function openSummary(id, mode) {
   };
 }
 let sumOnStack = false;   // true only when Orbit itself put the summary on top of a page of its own
-function leaveSummary() { if (sumOnStack) { sumOnStack = false; history.back(); } else goHome(true); }
+function leaveSummary() { if (sumOnStack) { sumOnStack = false; goBack(); } else goHome(true); }
 async function openHistory(push = true) {
   let rides = [];
   try { rides = await DB.rides(); } catch {}
@@ -1462,6 +1476,7 @@ async function openHistory(push = true) {
   $('#hist-n').textContent = `${rides.length} ride${rides.length === 1 ? '' : 's'} · ${fmtT(secs)} · ${distU(m).toFixed(0)} ${dU()}`;
 }
 addEventListener('popstate', e => {
+  backing = false;
   if (view === 'ride' && ride) { history.pushState({ v: 'ride' }, ''); toast('Use End ride to finish'); return; }
   sumOnStack = false;
   const v = e.state && e.state.v;
@@ -1487,7 +1502,7 @@ function fitness(rides, days = 90) {
   const last = out[out.length - 1] || { ctl: 0, atl: 0 };
   return { series: out, ctl: last.ctl, atl: last.atl, tsb: last.ctl - last.atl };
 }
-function niceMax(v) { if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * e >= v) return m * e; return 10 * e; }
+function niceMax(v) { if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 3, 4, 5, 6, 8, 10]) if (m * e >= v) return m * e; return 10 * e; }
 const T = (x, y, txt, anchor = 'middle', extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="10" fill="var(--fg3)" text-anchor="${anchor}" ${extra}>${txt}</text>`;
 function gridY(L, R, top, bot, max, fmt, ticks = 2) {
   let h = '';
@@ -1499,7 +1514,7 @@ function gridY(L, R, top, bot, max, fmt, ticks = 2) {
 }
 function svgWeeks(svg, weeks) {
   const L = 34, R = 336, top = 8, bot = 104, max = niceMax(Math.max(...weeks.map(w => w.h), .5));
-  let h = gridY(L, R, top, bot, max, v => v && v < 1 ? Math.round(v * 60) + ' min' : (Math.round(v * 10) / 10) + ' h');
+  let h = gridY(L, R, top, bot, max, v => v && v < 1 ? Math.round(v * 60) + ' min' : +v.toFixed(1) + ' h');
   const bw = (R - L) / weeks.length;
   weeks.forEach((w, i) => {
     const bh = (bot - top) * w.h / max, x = L + i * bw + bw * .2, wd = bw * .6, last = i === weeks.length - 1;
@@ -1511,7 +1526,7 @@ function svgWeeks(svg, weeks) {
 function svgFit(svg, series) {
   const L = 28, R = 336, top = 8, bot = 116, n = series.length;
   const max = niceMax(Math.max(10, ...series.map(d => Math.max(d.ctl, d.atl))));
-  let h = gridY(L, R, top, bot, max, v => Math.round(v));
+  let h = gridY(L, R, top, bot, max, v => +v.toFixed(1));
   const X = i => L + (R - L) * i / Math.max(1, n - 1), Y = v => bot - (bot - top) * v / max;
   const line = (k, col, w) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" points="${series.map((d, i) => X(i).toFixed(1) + ',' + Y(d[k]).toFixed(1)).join(' ')}"/>`;
   h += line('atl', 'var(--hr)', 1.25) + line('ctl', 'var(--acc)', 2);
@@ -1532,13 +1547,17 @@ function svgCurve(svg, all, recent) {
   for (const [sec, lb] of [[5, '5 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [1200, '20 min'], [3600, '1 h']]) h += T(X(sec), bot + 16, lb, sec === 5 ? 'start' : sec === 3600 ? 'end' : 'middle');
   svg.innerHTML = h;
 }
-async function openProgress(push = true) {
-  show('prog'); if (push) history.pushState({ v: 'prog' }, '');
-  let rides = [];
-  try { rides = (await DB.rides()).filter(r => !r.demo); } catch {}
-  for (const r of rides) if (!r.curve) {  // rides saved before the power curve existed
+async function ensureCurves(rides) {  // rides saved before the power curve existed
+  for (const r of rides) if (!r.curve) {
     try { const t = await DB.track(r.id); if (t) { r.curve = curveOf(t.samples.map(x => x[1])); await DB.putRide(r); } } catch {}
   }
+  return rides;
+}
+async function openProgress(push = true) {
+  if (push && view === 'prog') return;
+  show('prog'); if (push) history.pushState({ v: 'prog' }, '');
+  let rides = [];
+  try { rides = await ensureCurves((await DB.rides()).filter(r => !r.demo)); } catch {}
   $('#pg-empty').hidden = !!rides.length; $('#pg-body').hidden = !rides.length;
   if (!rides.length) return;
   const f = fitness(rides), ws = weekStart(Date.now());
@@ -1557,15 +1576,15 @@ async function openProgress(push = true) {
   svgWeeks($('#pg-weeks'), weeks);
   svgFit($('#pg-fit'), f.series);
   const cut = Date.now() - 42 * 864e5;
-  const bestBy = list => CURVE.map((_, i) => { let b = null, at = null; for (const r of list) { const v = r.curve && r.curve[i]; if (v != null && (b == null || v > b)) { b = v; at = r.start; } } return { w: b, at }; });
+  const bestBy = list => CURVE.map((_, i) => { let b = null, at = null, kg = null; for (const r of list) { const v = r.curve && r.curve[i]; if (v != null && (b == null || v > b)) { b = v; at = r.start; kg = r.weight; } } return { w: b, at, kg }; });
   const all = bestBy(rides), recent = bestBy(rides.filter(r => r.start >= cut));
   svgCurve($('#pg-curve'), all.map(x => x.w), recent.map(x => x.w));
   $('#pg-rec').innerHTML = CURVE.map((sec, i) => all[i].w == null ? '' :
-    `<tr><td>${durName(sec)}</td><td>${all[i].w} W <small>${SET.weight ? (all[i].w / SET.weight).toFixed(1) + ' W/kg · ' : ''}${esc(shortDate(all[i].at))}</small></td></tr>`).join('');
+    `<tr><td>${durName(sec)}</td><td>${all[i].w} W <small>${all[i].kg ? (all[i].w / all[i].kg).toFixed(1) + ' W/kg · ' : ''}${esc(shortDate(all[i].at))}</small></td></tr>`).join('');
 }
 
 /* ---------- session builder ---------- */
-let bd = null, bdUid = 0;
+let bd = null, bdUid = 0, bdDelArm = null;
 function parseDur(str) {
   const parts = String(str).trim().split(':').map(x => x.trim() === '' ? NaN : Number(x));
   if (!parts.length || parts.some(x => !isFinite(x) || x < 0)) return null;
@@ -1585,6 +1604,7 @@ function openBuilder(id) {
   $('#bd-title').textContent = src ? 'Edit session' : 'New session';
   $('#bd-name').value = bd.name; $('#bd-blurb').value = bd.blurb || '';
   $('#bd-del').hidden = !src; $('#bd-err').hidden = true; $('#bd-setform').hidden = true;
+  clearTimeout(bdDelArm); bdDelArm = null; $('#bd-del').textContent = 'Delete session';
   renderSteps();
 }
 const draftWorkout = () => toWorkout({ ...bd, steps: bd.steps.filter(t => t.d > 0 && isFinite(t.a) && isFinite(t.b)) });
@@ -1616,8 +1636,9 @@ function renderPreview() {
   const w = draftWorkout(), steps = stepsFor(w, SET.ftp) || [];
   bd.steps.forEach(t => {
     const el = $(`#bw-${t.u}`); if (!el) return;
+    const ok = isFinite(t.a) && isFinite(t.b);
     const z = ZONES[zoneOf(((t.a + t.b) / 2) / 100 * SET.ftp, SET.ftp)];
-    el.closest('.bstep').style.setProperty('--sc', `var(${z.c})`);
+    el.closest('.bstep').style.setProperty('--sc', ok ? `var(${z.c})` : 'var(--line2)');
     el.textContent = isFinite(t.a) && isFinite(t.b) ? (t.kind === 'ramp'
       ? `About ${Math.round(t.a / 100 * SET.ftp)} → ${Math.round(t.b / 100 * SET.ftp)} W · ${z.n}`
       : `${Math.round(Math.min(t.a, t.b) / 100 * SET.ftp)}–${Math.round(Math.max(t.a, t.b) / 100 * SET.ftp)} W · ${z.n}`) : '';
@@ -1656,15 +1677,16 @@ $('#bd-set').addEventListener('click', () => { $('#bd-setform').hidden = false; 
 $('#is-cancel').addEventListener('click', () => { $('#bd-setform').hidden = true; });
 $('#is-add').addEventListener('click', () => {
   const n = Math.round(+$('#is-n').value), wd = parseDur($('#is-wd').value), rd = parseDur($('#is-rd').value), wp = +$('#is-wp').value, rp = +$('#is-rp').value;
-  if (!(n >= 1 && n <= 30) || !(wd >= 10) || !(rd >= 0) || !(wp >= 20 && wp <= 300) || !(rp >= 20 && rp <= 300)) { toast('Check the set: 1–30 repeats, times as m:ss, power 20–300% FTP'); return; }
+  if (!(n >= 1 && n <= 30) || !(wd >= 10 && wd <= 4 * 3600) || !(rd === 0 || (rd >= 10 && rd <= 4 * 3600)) || !(wp >= 20 && wp <= 300) || !(rp >= 20 && rp <= 300)) { toast('Check the set: 1–30 repeats, times as m:ss (rest 0 or at least 0:10), power 20–300% FTP'); return; }
   if (bd.steps.length + n * 2 > 100) { toast('A session can have up to 100 steps'); return; }
   for (let k = 0; k < n; k++) {
-    bd.steps.push(newStep('steady', wd, Math.max(20, wp - 4), wp + 4, `Work ${k + 1}/${n}`));
-    if (k < n - 1 && rd > 0) bd.steps.push(newStep('steady', rd, Math.max(20, rp - 5), rp + 5, 'Rest'));
+    bd.steps.push(newStep('steady', wd, Math.max(20, wp - 4), Math.min(300, wp + 4), `Work ${k + 1}/${n}`));
+    if (k < n - 1 && rd > 0) bd.steps.push(newStep('steady', rd, Math.max(20, rp - 5), Math.min(300, rp + 5), 'Rest'));
   }
   $('#bd-setform').hidden = true; renderSteps();
 });
 $('#bd-save').addEventListener('click', () => {
+  if (view !== 'build' || backing) return;
   const err = $('#bd-err'), fail = m => { err.textContent = m; err.hidden = false; };
   bd.name = $('#bd-name').value.trim(); bd.blurb = $('#bd-blurb').value.trim();
   if (!bd.name) return fail('Give the session a name.');
@@ -1677,23 +1699,26 @@ $('#bd-save').addEventListener('click', () => {
     if (t.c0 != null && !(t.c0 >= 40 && t.c1 <= 160 && t.c0 <= t.c1)) return fail(`${n}: cadence must be between 40 and 160 rpm, low then high.`);
   }
   const out = { id: bd.id || 'c' + Date.now(), name: bd.name.slice(0, 40), blurb: bd.blurb.slice(0, 90), steps: bd.steps.map(({ u, ...t }) => t) };
+  bd.id = out.id;
   const i = customs.findIndex(c => c.id === out.id);
   if (i >= 0) customs[i] = out; else customs.push(out);
   if (!saveCustoms()) return fail('Could not save on this phone: browser storage is full or blocked.');
   SET.wid = out.id; saveSet();
   toast(`Saved ${out.name}`);
-  history.back();
+  goBack();
 });
-$('#bd-cancel').addEventListener('click', () => history.back());
-let bdDelArm = null;
+$('#bd-cancel').addEventListener('click', goBack);
 $('#bd-del').addEventListener('click', e => {
   const b = e.currentTarget;
   if (!bdDelArm) { b.textContent = 'Tap again to delete'; bdDelArm = setTimeout(() => { bdDelArm = null; b.textContent = 'Delete session'; }, 3000); return; }
   clearTimeout(bdDelArm); bdDelArm = null; b.textContent = 'Delete session';
   customs = customs.filter(c => c.id !== bd.id); saveCustoms();
   if (SET.wid === bd.id) { SET.wid = 'free'; saveSet(); }
-  toast('Session deleted'); history.back();
+  toast('Session deleted'); goBack();
 });
+
+let backing = false;
+function goBack() { if (backing) return; backing = true; history.back(); setTimeout(() => backing = false, 1500); }  // cleared on popstate
 
 /* ---------- export ---------- */
 function exportTCX(sum, samples) {
@@ -1732,13 +1757,18 @@ $('#b-bike').addEventListener('click', () => {
 });
 $('#b-hr').addEventListener('click', () => (hrm.status === 'on' || hrm.status === 'lost') ? disconnectHR() : connectHR());
 $('#b-demo').addEventListener('click', () => bike.proto === 'sim' ? disconnectBike() : startSim());
+let starting = false;
 $('#b-start').addEventListener('click', async () => {
   if (bike.status !== 'on') { await connectBike(); return; }
-  goFull(); initAudio();
-  const w = findWorkout(SET.wid);
-  const ghost = await pickGhost(w, bike.proto === 'sim');
-  history.pushState({ v: 'ride' }, '');
-  beginRide(newRide(w, ghost));
+  if (starting || view !== 'home') return;
+  starting = true;
+  try {
+    goFull(); initAudio();
+    const w = findWorkout(SET.wid);
+    const ghost = await pickGhost(w, bike.proto === 'sim');
+    history.pushState({ v: 'ride' }, '');
+    beginRide(newRide(w, ghost));
+  } finally { starting = false; }
 });
 $('#b-relink').addEventListener('click', () => {
   if (bike.dev && bike.proto !== 'sim' && bike.status !== 'lost') { bike.manual = false; reconnect(); } else connectBike();
@@ -1747,7 +1777,7 @@ $('#b-pause').addEventListener('click', togglePause);
 $('#b-end').addEventListener('click', endPress);
 $('#b-done').addEventListener('click', leaveSummary);
 $('#b-all').addEventListener('click', () => openHistory(true));
-$('#b-hist-back').addEventListener('click', () => history.back());
+$('#b-hist-back').addEventListener('click', goBack);
 $('#b-resume').addEventListener('click', () => {
   const cp = readJSON('orbit.live'); if (!cp) return;
   cp.state = 'paused'; cp.lastTick = Date.now();
@@ -1779,7 +1809,7 @@ $('#s-ap').addEventListener('change', e => { SET.autoPause = e.target.checked; s
 $('#s-gh').addEventListener('change', e => { SET.ghost = e.target.checked; saveSet(); });
 $('#s-sc').addEventListener('change', e => { SET.scenery = e.target.checked; saveSet(); });
 $('#b-prog').addEventListener('click', () => openProgress(true));
-$('#b-prog-back').addEventListener('click', () => history.back());
+$('#b-prog-back').addEventListener('click', goBack);
 addEventListener('resize', () => { if (view === 'ride') renderRide(); });
 addEventListener('pagehide', checkpoint);
 
