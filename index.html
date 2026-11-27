@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orbit</title>
+<meta name="description" content="A calm ride screen for the Yesoul bike: live power, cadence and heart rate, structured sessions, ride history and TCX export.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one calm column; the ride screen is two concentric rings (power outside, cadence inside) on a Fibonacci spacing scale (3 5 8 13 21 34 55). Same stone/slate family as Ratio. */
+:root{
+  --bg:#f4f5f2; --bg2:#eceee9; --panel:#fcfcfa; --raise:#e8ebe5; --line:#dcdfd8; --line2:#bfc5bb;
+  --fg:#1b2220; --fg2:#4b5551; --fg3:#66706b;
+  --acc:#b28a2c; --acc-ink:#7d5e12;
+  --ok:#256e4f; --warn:#85600f; --bad:#a83a27;
+  --btn:#1b2220; --on-btn:#f4f5f2;
+  --z1:#8a938d; --z2:#3566a8; --z3:#2f7d5b; --z4:#b0811c; --z5:#b4432f; --z6:#6a52a8;
+  --cad:#2f7f8f; --hr:#a14b7e;
+  --shadow:0 8px 34px rgba(27,34,32,.10);
+  --f-d:"Jost","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-b:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --gl:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px));
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101418; --bg2:#151a1f; --panel:#181e24; --raise:#212930; --line:#28323a; --line2:#3d4a54;
+    --fg:#e8ebe6; --fg2:#adb6b3; --fg3:#84908f;
+    --acc:#d8b668; --acc-ink:#dcbb6c;
+    --ok:#7bc8a5; --warn:#dcae55; --bad:#e88d76;
+    --btn:#e8ebe6; --on-btn:#101418;
+    --z1:#6d7a7b; --z2:#7fa6de; --z3:#7bc8a5; --z4:#d6a84a; --z5:#e07a62; --z6:#a898e0;
+    --cad:#74bfcf; --hr:#d68ab5;
+    --shadow:0 8px 34px rgba(0,0,0,.4); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101418; --bg2:#151a1f; --panel:#181e24; --raise:#212930; --line:#28323a; --line2:#3d4a54;
+  --fg:#e8ebe6; --fg2:#adb6b3; --fg3:#84908f;
+  --acc:#d8b668; --acc-ink:#dcbb6c;
+  --ok:#7bc8a5; --warn:#dcae55; --bad:#e88d76;
+  --btn:#e8ebe6; --on-btn:#101418;
+  --z1:#6d7a7b; --z2:#7fa6de; --z3:#7bc8a5; --z4:#d6a84a; --z5:#e07a62; --z6:#a898e0;
+  --cad:#74bfcf; --hr:#d68ab5;
+  --shadow:0 8px 34px rgba(0,0,0,.4); color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-b);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--bg)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.view{padding-left:var(--gl);padding-right:var(--gr);padding-block:13px 55px;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+h1,h2,h3{margin:0;font-weight:400}
+.brand{display:flex;align-items:center;gap:13px;padding-top:8px}
+.brand h1{font-family:var(--f-d);font-weight:300;font-size:34px;line-height:1.1;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px}
+.brand p{margin:0;color:var(--fg3);font-size:13px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3)}
+.sec{display:flex;flex-direction:column;gap:13px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:21px}
+.muted{color:var(--fg3)}
+.small{font-size:13px}
+.link{background:none;border:0;padding:0;color:var(--acc-ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 21px;border-radius:999px;border:1px solid var(--line2);background:none;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--raise)}
+.btn.pri{background:var(--btn);color:var(--on-btn);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:var(--btn);opacity:.9}
+.btn.big{min-height:55px;font-size:16px;width:100%}
+.btn.sm{min-height:36px;padding:0 13px;font-size:13px}
+.btn.danger{color:var(--bad);border-color:currentColor}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* devices */
+.dev{display:flex;align-items:center;gap:13px;min-width:0}
+.dev+.dev{border-top:1px solid var(--line);margin-top:13px;padding-top:13px}
+.dev-dot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}
+.dev-dot.on{background:var(--ok)}
+.dev-dot.busy{background:var(--warn);animation:pulse 1.2s ease-in-out infinite}
+.dev-dot.bad{background:var(--bad)}
+@keyframes pulse{50%{opacity:.3}}
+.dev-t{flex:1;min-width:0}
+.dev-t b{display:block;font-weight:500}
+.dev-t span{display:block;font-size:13px;color:var(--fg3);overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--fg2);background:var(--bg2);border-radius:13px;padding:13px;margin:13px 0 0}
+
+/* sessions */
+.wo{display:grid;gap:8px}
+.wo button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 13px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:13px 21px}
+.wo button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.wo b{font-weight:500}
+.wo .d{font-size:13px;color:var(--fg3);text-align:right}
+.wo .bl{grid-column:1/-1;font-size:13px;color:var(--fg2)}
+.wo svg{grid-column:1/-1;width:100%;height:21px;display:block}
+.cta{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.cta .muted{text-align:center}
+
+/* banners */
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;border:1px solid var(--acc);border-radius:21px;padding:13px 21px;background:var(--panel)}
+.banner p{margin:0;flex:1 1 200px}
+
+/* rides list */
+.rides{display:grid;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:21px;overflow:hidden}
+.rides button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 13px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 21px}
+.rides button:first-child{border-top:0}
+.rides button:hover{background:var(--bg2)}
+.rides b{font-weight:500}
+.rides .m{font-size:13px;color:var(--fg3)}
+.rides .v{text-align:right;font-size:13px;color:var(--fg2)}
+.empty{padding:21px;color:var(--fg3);font-size:13px;text-align:center}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);border:1px solid var(--line2);border-radius:999px;padding:0 8px;margin-left:5px;vertical-align:2px}
+
+/* settings */
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-size:13px;color:var(--fg2)}
+.fld input,.fld select{min-height:44px;border:1px solid var(--line2);border-radius:13px;background:var(--bg);padding:0 13px;width:100%}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:13px;min-height:44px;border-top:1px solid var(--line);padding-top:8px}
+.tg input{width:21px;height:21px;accent-color:var(--acc)}
+.hint{font-size:12px;color:var(--fg3)}
+
+/* ride screen */
+#v-ride{gap:13px;padding-block:8px 21px}
+.r-top{display:flex;align-items:center;justify-content:space-between;gap:13px;min-height:44px}
+.r-state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);min-width:0}
+.r-state .dev-dot{background:var(--fg3)}
+.r-clock{font-family:var(--f-d);font-weight:300;font-size:34px;line-height:1;text-align:right}
+.r-clock small{display:block;font-family:var(--f-b);font-size:12px;color:var(--fg3);margin-top:3px}
+.lost{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;border:1px solid var(--bad);color:var(--bad);border-radius:13px;padding:8px 13px;font-size:13px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:13px 21px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 13px;align-items:end}
+.step .lb{font-size:13px;color:var(--fg3)}
+.step .tg2{font-family:var(--f-d);font-size:21px;line-height:1.25}
+.step .left{font-family:var(--f-d);font-weight:300;font-size:34px;line-height:1;text-align:right}
+.step .nx{font-size:12px;color:var(--fg3)}
+.step .chip{justify-self:end}
+.step svg{grid-column:1/-1;width:100%;height:34px;display:block;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;letter-spacing:.04em;border-radius:999px;padding:2px 10px;border:1px solid currentColor;white-space:nowrap}
+.chip.ok{color:var(--ok)} .chip.lo{color:var(--warn)} .chip.hi{color:var(--bad)}
+
+.gauge{position:relative;width:min(100%,46vh,340px);aspect-ratio:1;margin:0 auto;max-width:100%}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gauge circle{fill:none}
+.arc{transition:stroke-dasharray .7s ease,stroke .7s ease}
+.g-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.g-z{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:5px}
+.g-z i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block}
+.g-p{font-family:var(--f-d);font-weight:300;font-size:min(21vw,89px);line-height:1;letter-spacing:-.02em}
+.g-u{font-size:13px;color:var(--fg3)}
+
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:21px;overflow:hidden}
+.met{background:var(--panel);padding:8px 13px 10px;min-width:0}
+.met span{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+.met span i{width:8px;height:8px;border-radius:50%;display:block}
+.met b{display:block;font-family:var(--f-d);font-weight:400;font-size:clamp(20px,7vw,28px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.met b small{font-family:var(--f-b);font-size:12px;font-weight:400;color:var(--fg3);margin-left:3px}
+.chart{width:100%;height:89px;display:block}
+.r-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.r-ctl .btn{width:100%}
+.end-armed{background:var(--bad)!important;color:var(--on-btn)!important;border-color:transparent!important}
+
+@media (orientation:landscape) and (min-width:700px) and (max-height:600px){
+  #v-ride{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" "lost lost" "gauge step" "gauge mets" "gauge chart" "gauge ctl";align-items:start}
+  .r-top{grid-area:top} .lost{grid-area:lost} .step{grid-area:step} .gauge{grid-area:gauge;width:min(100%,78vh)} .mets{grid-area:mets} .chart{grid-area:chart} .r-ctl{grid-area:ctl}
+}
+
+/* summary */
+.sum-h h2{font-family:var(--f-d);font-weight:300;font-size:34px;line-height:1.15;text-wrap:balance}
+.big4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:21px;overflow:hidden}
+@media (min-width:560px){.big4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.big4 div{background:var(--panel);padding:13px 21px}
+.big4 span{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+.big4 b{display:block;font-family:var(--f-d);font-weight:300;font-size:34px;line-height:1.2}
+.big4 b small{font-family:var(--f-b);font-size:13px;color:var(--fg3);margin-left:3px}
+.sum-chart{height:144px}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--fg3)}
+.legend i{display:inline-block;width:13px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td{padding:8px 0;border-top:1px solid var(--line)}
+.tbl tr:first-child td{border-top:0}
+.tbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td small{color:var(--fg3)}
+.zb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 13px;align-items:center;font-size:13px}
+.zb .bar{height:8px;border-radius:4px;background:var(--bg2);overflow:hidden}
+.zb .bar i{display:block;height:100%;border-radius:4px}
+.zb .t{font-variant-numeric:tabular-nums;color:var(--fg3);text-align:right}
+.ftp-card{display:flex;flex-wrap:wrap;gap:13px;align-items:center;justify-content:space-between}
+.ftp-card b{font-family:var(--f-d);font-weight:300;font-size:34px}
+
+.toast{position:fixed;left:50%;bottom:calc(21px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--btn);color:var(--on-btn);padding:10px 21px;border-radius:999px;font-size:14px;box-shadow:var(--shadow);z-index:40;text-align:center}
+@media (prefers-reduced-motion:reduce){.arc{transition:none}.dev-dot.busy{animation:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="34" cy="34" r="19.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><circle cx="34" cy="34" r="2.4" fill="currentColor"/><circle cx="11.4" cy="55.2" r="4.2" fill="var(--acc)"/></symbol>
+</svg>
+
+<!-- HOME -->
+<main id="v-home" class="view">
+  <header class="brand">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
+    <div><h1>Orbit</h1><p>Ride screen for your Yesoul</p></div>
+  </header>
+
+  <div id="resume" class="banner" hidden>
+    <p id="resume-t">You have an unfinished ride.</p>
+    <div class="row">
+      <button class="btn sm pri" id="b-resume">Resume</button>
+      <button class="btn sm" id="b-resume-save">Save it</button>
+      <button class="btn sm" id="b-resume-drop">Discard</button>
+    </div>
+  </div>
+
+  <section class="sec" aria-labelledby="h-dev">
+    <div class="sec-h"><h2 id="h-dev" class="eyebrow">Devices</h2></div>
+    <div class="card">
+      <div class="dev">
+        <span class="dev-dot" id="bike-dot"></span>
+        <div class="dev-t"><b id="bike-t">Bike not connected</b><span id="bike-s">Turn the bike's console on, then connect.</span></div>
+        <button class="btn sm" id="b-bike">Connect</button>
+      </div>
+      <div class="dev">
+        <span class="dev-dot" id="hr-dot"></span>
+        <div class="dev-t"><b id="hr-t">Heart-rate strap</b><span id="hr-s">Optional. Any Bluetooth chest strap or watch broadcasting heart rate.</span></div>
+        <button class="btn sm" id="b-hr">Connect</button>
+      </div>
+      <p class="note" id="no-bt" hidden>This browser can't use Bluetooth. Open Orbit in Chrome on your Android phone, with Bluetooth on. You can still try the demo bike below.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-wo">
+    <div class="sec-h"><h2 id="h-wo" class="eyebrow">Session</h2><span class="small muted num" id="ftp-note"></span></div>
+    <div class="wo" id="wo"></div>
+  </section>
+
+  <div class="cta">
+    <button class="btn pri big" id="b-start">Connect bike to start</button>
+    <p class="small muted">No bike nearby? <button class="link" id="b-demo">Ride the demo bike</button></p>
+  </div>
+
+  <section class="sec" aria-labelledby="h-rides">
+    <div class="sec-h"><h2 id="h-rides" class="eyebrow">Recent rides</h2><button class="link small" id="b-all" hidden>All rides</button></div>
+    <div class="rides" id="recent"><div class="empty">Your rides will appear here.</div></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-set">
+    <div class="sec-h"><h2 id="h-set" class="eyebrow">Settings</h2></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:13px">
+      <div class="set">
+        <div class="fld"><label for="s-ftp">FTP (watts)</label><input id="s-ftp" type="number" inputmode="numeric" min="50" max="600" step="1"></div>
+        <div class="fld"><label for="s-wt">Weight (kg)</label><input id="s-wt" type="number" inputmode="decimal" min="30" max="250" step="0.5"></div>
+        <div class="fld"><label for="s-un">Distance</label><select id="s-un"><option value="km">Kilometres</option><option value="mi">Miles</option></select></div>
+      </div>
+      <p class="hint">FTP is the power you could hold for about an hour. It sets your zones and session targets. Don't know it? Ride the Ramp test.</p>
+      <label class="tg" for="s-snd"><span>Sound cues at interval changes</span><input id="s-snd" type="checkbox"></label>
+      <label class="tg" for="s-vib"><span>Vibrate at interval changes</span><input id="s-vib" type="checkbox"></label>
+      <label class="tg" for="s-ap"><span>Pause the clock when I stop pedalling</span><input id="s-ap" type="checkbox"></label>
+    </div>
+  </section>
+</main>
+
+<!-- RIDE -->
+<main id="v-ride" class="view" hidden>
+  <header class="r-top">
+    <div class="r-state"><span class="dev-dot" id="r-dot"></span><span id="r-state">Start pedalling to begin</span></div>
+    <div class="r-clock num" id="r-clock">0:00<small></small></div>
+  </header>
+  <div class="lost" id="r-lost" hidden><span id="r-lost-t">Bike connection lost. Reconnecting…</span><button class="btn sm" id="b-relink" hidden>Reconnect</button></div>
+  <div class="step" id="r-step" hidden>
+    <div><div class="lb" id="st-lb">Warm up</div><div class="tg2 num" id="st-tg">—</div></div>
+    <div class="left num" id="st-left">0:00</div>
+    <div class="nx" id="st-nx"></div>
+    <span class="chip ok" id="st-chip">On target</span>
+    <svg id="st-prof" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+  <div class="gauge" id="gauge">
+    <svg viewBox="0 0 220 220" aria-hidden="true">
+      <g transform="rotate(135 110 110)">
+        <g id="g-zones"></g>
+        <circle cx="110" cy="110" r="92" pathLength="360" stroke="var(--line)" stroke-width="10" stroke-dasharray="270 360"/>
+        <circle id="g-band" cx="110" cy="110" r="92" pathLength="360" stroke="var(--acc)" stroke-opacity=".38" stroke-width="10" stroke-dasharray="0 360" class="arc"/>
+        <circle id="g-pw" cx="110" cy="110" r="92" pathLength="360" stroke="var(--fg)" stroke-width="10" stroke-dasharray="0 360" class="arc"/>
+        <circle cx="110" cy="110" r="76" pathLength="360" stroke="var(--line)" stroke-width="4" stroke-dasharray="270 360"/>
+        <circle id="g-cband" cx="110" cy="110" r="76" pathLength="360" stroke="var(--cad)" stroke-opacity=".3" stroke-width="4" stroke-dasharray="0 360" class="arc"/>
+        <circle id="g-cad" cx="110" cy="110" r="76" pathLength="360" stroke="var(--cad)" stroke-width="4" stroke-dasharray="0 360" class="arc"/>
+      </g>
+    </svg>
+    <div class="g-c">
+      <div class="g-z" id="g-z"><i></i><span>Ready</span></div>
+      <div class="g-p num" id="g-p">0</div>
+      <div class="g-u num" id="g-u">watts</div>
+    </div>
+  </div>
+  <div class="mets">
+    <div class="met"><span><i style="background:var(--cad)"></i>Cadence</span><b class="num" id="m-cad">—<small>rpm</small></b></div>
+    <div class="met"><span><i style="background:var(--hr)"></i>Heart rate</span><b class="num" id="m-hr">—<small>bpm</small></b></div>
+    <div class="met"><span>Speed</span><b class="num" id="m-spd">—<small>km/h</small></b></div>
+    <div class="met"><span>Distance</span><b class="num" id="m-dist">0.00<small>km</small></b></div>
+    <div class="met"><span>Calories</span><b class="num" id="m-kcal">0<small>kcal</small></b></div>
+    <div class="met"><span>Resistance</span><b class="num" id="m-res">—</b></div>
+  </div>
+  <canvas class="chart" id="r-chart" aria-label="Power over the last five minutes"></canvas>
+  <div class="r-ctl">
+    <button class="btn" id="b-pause">Pause</button>
+    <button class="btn" id="b-end">End ride</button>
+  </div>
+</main>
+
+<!-- SUMMARY -->
+<main id="v-sum" class="view" hidden>
+  <header class="sum-h">
+    <div class="eyebrow" id="su-date"></div>
+    <h2 id="su-name">Ride</h2>
+  </header>
+  <div class="big4" id="su-big"></div>
+  <div class="card ftp-card" id="su-ftp" hidden></div>
+  <section class="sec">
+    <h3 class="eyebrow">Power and heart rate</h3>
+    <div class="card" style="padding:13px">
+      <canvas class="chart sum-chart" id="su-chart"></canvas>
+      <div class="legend"><span><i style="background:var(--acc)"></i>Power</span><span><i style="background:var(--hr)"></i>Heart rate</span><span><i style="background:var(--line2)"></i>FTP</span></div>
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="eyebrow">Details</h3>
+    <div class="card" style="padding-block:8px"><table class="tbl" id="su-tbl"></table></div>
+  </section>
+  <section class="sec">
+    <h3 class="eyebrow">Time in power zones</h3>
+    <div class="card"><div class="zb" id="su-zones"></div></div>
+  </section>
+  <div class="row">
+    <button class="btn pri" id="b-tcx">Export TCX</button>
+    <button class="btn" id="b-done">Done</button>
+    <button class="btn danger" id="b-del" style="margin-left:auto">Delete ride</button>
+  </div>
+  <p class="hint">TCX files upload to Strava, Garmin Connect, TrainingPeaks and intervals.icu.</p>
+</main>
+
+<!-- HISTORY -->
+<main id="v-hist" class="view" hidden>
+  <header class="brand">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
+    <div><h1>All rides</h1><p id="hist-n"></p></div>
+  </header>
+  <div class="rides" id="hist"></div>
+  <div class="row"><button class="btn" id="b-hist-back">Back</button></div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pad = n => String(n).padStart(2, '0');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function fmtT(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+function dropKey(k) { try { localStorage.removeItem(k); } catch {} }
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200);
+}
+function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+/* ---------- settings ---------- */
+const DEF = { ftp: 150, weight: 75, units: 'km', sound: true, vibrate: true, autoPause: true, wid: 'free' };
+const SET = Object.assign({}, DEF, readJSON('orbit.settings') || {});
+const saveSet = () => writeJSON('orbit.settings', SET);
+const KM = () => SET.units !== 'mi';
+const distU = m => KM() ? m / 1000 : m / 1609.344;
+const spdU = kmh => KM() ? kmh : kmh / 1.609344;
+const dU = () => KM() ? 'km' : 'mi';
+const sU = () => KM() ? 'km/h' : 'mph';
+
+/* ---------- zones and sessions ---------- */
+const ZONES = [
+  { n: 'Recovery', hi: .55, c: '--z1' }, { n: 'Endurance', hi: .75, c: '--z2' }, { n: 'Tempo', hi: .90, c: '--z3' },
+  { n: 'Threshold', hi: 1.05, c: '--z4' }, { n: 'VO₂ max', hi: 1.20, c: '--z5' }, { n: 'Anaerobic', hi: Infinity, c: '--z6' }];
+const ZLO = [0, .55, .75, .90, 1.05, 1.20];
+function zoneOf(w, ftp) { const r = w / ftp; for (let i = 0; i < 6; i++) if (r < ZONES[i].hi) return i; return 5; }
+
+const St = (d, lo, hi, label, c) => ({ d, lo, hi, label, c });
+const Rp = (d, a, b, label) => ({ d, ramp: [a, b], label });
+const rep = (n, arr) => Array.from({ length: n }, () => arr).flat();
+const WORKOUTS = [
+  { id: 'free', name: 'Free ride', blurb: 'No plan. Ride by feel; the rings still show your zone.' },
+  { id: 'recovery', name: 'Recovery spin', blurb: 'Easy legs and a light, quick cadence. For the day after a hard one.',
+    steps: [Rp(180, .40, .55, 'Warm up'), St(840, .50, .60, 'Easy spin', [90, 100]), Rp(180, .55, .40, 'Cool down')] },
+  { id: 'endurance', name: 'Endurance 30', blurb: 'Steady zone 2. The aerobic base everything else is built on.',
+    steps: [Rp(300, .45, .65, 'Warm up'), St(1200, .65, .75, 'Steady', [85, 95]), Rp(300, .65, .45, 'Cool down')] },
+  { id: 'tempo', name: 'Tempo 3 × 8', blurb: 'Comfortably hard blocks with short recoveries.',
+    steps: [Rp(480, .45, .70, 'Warm up'), ...rep(2, [St(480, .76, .88, 'Tempo', [85, 95]), St(180, .50, .60, 'Easy')]), St(480, .76, .88, 'Tempo', [85, 95]), Rp(300, .60, .40, 'Cool down')] },
+  { id: 'sweet', name: 'Sweet spot 2 × 12', blurb: 'Just under threshold. The most fitness per minute.',
+    steps: [Rp(600, .45, .75, 'Warm up'), St(720, .88, .94, 'Sweet spot', [85, 95]), St(300, .50, .60, 'Easy'), St(720, .88, .94, 'Sweet spot', [85, 95]), Rp(360, .60, .40, 'Cool down')] },
+  { id: 'vo2', name: 'VO₂ 5 × 3', blurb: 'Hard three-minute efforts that raise your ceiling.',
+    steps: [Rp(600, .45, .75, 'Warm up'), ...rep(4, [St(180, 1.06, 1.20, 'Hard', [90, 105]), St(180, .50, .60, 'Recover')]), St(180, 1.06, 1.20, 'Hard', [90, 105]), Rp(300, .55, .40, 'Cool down')] },
+  { id: 'cadence', name: 'Cadence drills', blurb: 'Fast, smooth pedalling at a moderate effort.',
+    steps: [Rp(300, .45, .60, 'Warm up'), ...rep(6, [St(60, .60, .70, 'Spin up', [105, 115]), St(120, .60, .70, 'Settle', [85, 90])]), Rp(300, .60, .40, 'Cool down')] },
+  { id: 'ramp', name: 'Ramp test', blurb: 'Sets your FTP. One-minute steps climb by 20 W until you can’t hold them; then end the ride.', ramp: true }
+];
+// Concrete steps in watts for a given FTP.
+function stepsFor(w, ftp) {
+  if (w.ramp) {
+    const start = Math.max(60, Math.round(ftp * .45 / 10) * 10);
+    const out = [{ d: 300, lo: ftp * .40, hi: ftp * .50, label: 'Warm up' }];
+    for (let i = 0; i < 30; i++) { const a = start + 20 * i; out.push({ d: 60, lo: a - 8, hi: a + 8, label: `Step ${i + 1} · ${a} W`, abs: a }); }
+    return out;
+  }
+  if (!w.steps) return null;
+  return w.steps.map(s => s.ramp
+    ? { d: s.d, lo: (s.ramp[0] - .05) * ftp, hi: (s.ramp[0] + .05) * ftp, lo2: (s.ramp[1] - .05) * ftp, hi2: (s.ramp[1] + .05) * ftp, label: s.label }
+    : { d: s.d, lo: s.lo * ftp, hi: s.hi * ftp, label: s.label, c: s.c });
+}
+const totalOf = steps => steps ? steps.reduce((a, s) => a + s.d, 0) : 0;
+function targetAt(steps, t) {
+  let acc = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (t < acc + s.d) {
+      const into = t - acc, k = into / s.d;
+      const lo = s.lo2 != null ? s.lo + (s.lo2 - s.lo) * k : s.lo;
+      const hi = s.hi2 != null ? s.hi + (s.hi2 - s.hi) * k : s.hi;
+      return { i, s, into, left: s.d - into, lo, hi, next: steps[i + 1] || null };
+    }
+    acc += s.d;
+  }
+  return null;
+}
+// Workout profile as SVG shapes, x in seconds, y 0..100.
+function profileSVG(svg, steps, ftp, top) {
+  const total = totalOf(steps);
+  svg.setAttribute('viewBox', `0 0 ${total} 100`);
+  let acc = 0, html = '';
+  const y = w => 100 - clamp(w / top, 0, 1) * 100;
+  for (const s of steps) {
+    const mid0 = (s.lo + s.hi) / 2, mid1 = s.lo2 != null ? (s.lo2 + s.hi2) / 2 : mid0;
+    const z = ZONES[zoneOf((mid0 + mid1) / 2, ftp)].c;
+    html += `<polygon points="${acc},100 ${acc},${y(mid0)} ${acc + s.d},${y(mid1)} ${acc + s.d},100" fill="var(${z})" fill-opacity=".55" stroke="var(--panel)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    acc += s.d;
+  }
+  svg.innerHTML = html;
+  return total;
+}
+
+/* ---------- live data from the bike ---------- */
+const live = { power: 0, cadence: 0, speed: 0, res: null, at: 0, hrBike: 0, hrBikeAt: 0, hrStrap: 0, hrStrapAt: 0, buf: [] };
+function onBikeData(r) {
+  const now = Date.now();
+  if (r.power != null && isFinite(r.power)) { live.power = Math.max(0, r.power); live.buf.push([now, live.power]); }
+  if (r.cadence != null && isFinite(r.cadence)) live.cadence = Math.max(0, r.cadence);
+  if (r.speed != null && isFinite(r.speed)) live.speed = Math.max(0, r.speed);
+  if (r.resistance != null && isFinite(r.resistance)) live.res = r.resistance;
+  if (r.hr) { live.hrBike = r.hr; live.hrBikeAt = now; }
+  live.at = now;
+  while (live.buf.length && live.buf[0][0] < now - 6000) live.buf.shift();
+}
+const fresh = now => now - live.at < 3000;
+function powerOver(now, ms) {
+  let s = 0, n = 0;
+  for (const [t, p] of live.buf) if (t > now - ms) { s += p; n++; }
+  return n ? s / n : (fresh(now) ? live.power : 0);
+}
+function hrNow(now) {
+  if (now - live.hrStrapAt < 5000 && live.hrStrap) return live.hrStrap;
+  if (now - live.hrBikeAt < 5000 && live.hrBike) return live.hrBike;
+  return 0;
+}
+
+// FTMS Indoor Bike Data (0x2AD2). Fields appear in flag order; a set bit 0 means speed is ABSENT.
+function parseIndoorBike(dv) {
+  const r = {}; let o = 0;
+  try {
+    const f = dv.getUint16(o, true); o += 2;
+    if (!(f & 0x0001)) { r.speed = dv.getUint16(o, true) / 100; o += 2; }
+    if (f & 0x0002) o += 2;                                   // average speed
+    if (f & 0x0004) { r.cadence = dv.getUint16(o, true) / 2; o += 2; }
+    if (f & 0x0008) o += 2;                                   // average cadence
+    if (f & 0x0010) { r.distance = dv.getUint16(o, true) + (dv.getUint8(o + 2) << 16); o += 3; }
+    if (f & 0x0020) { r.resistance = dv.getInt16(o, true); o += 2; }
+    if (f & 0x0040) { r.power = dv.getInt16(o, true); o += 2; }
+    if (f & 0x0080) o += 2;                                   // average power
+    if (f & 0x0100) o += 5;                                   // energy: total, per hour, per minute
+    if (f & 0x0200) { r.hr = dv.getUint8(o); o += 1; }
+  } catch { /* short packet: keep what was read */ }
+  return r;
+}
+// Older Yesoul console (service FFF0, notify FFF4): 12-byte frames.
+function parseYesoul(dv) {
+  if (dv.byteLength !== 12) return null;
+  const cadence = dv.getUint8(6);
+  return { resistance: dv.getUint8(4), cadence, power: dv.getUint16(7, false), speed: cadence * 0.375 };
+}
+function parseHR(dv) {
+  try { const f = dv.getUint8(0); return (f & 1) ? dv.getUint16(1, true) : dv.getUint8(1); } catch { return 0; }
+}
+
+/* ---------- Bluetooth ---------- */
+const FTMS = 0x1826, IBD = 0x2ad2, YS = 0xfff0, YS_N = 0xfff4, YS_W = 0xfff1, HRS = 0x180d, HRM = 0x2a37;
+const bike = { dev: null, proto: '', name: '', status: 'off', manual: false, sim: null, gen: 0 };
+const hrm = { dev: null, name: '', status: 'off', manual: false };
+const hasBT = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+
+const onIBD = e => onBikeData(parseIndoorBike(e.target.value));
+const onYS = e => { const r = parseYesoul(e.target.value); if (r) onBikeData(r); };
+const onBikeHR = e => { const v = parseHR(e.target.value); if (v) { live.hrBike = v; live.hrBikeAt = Date.now(); } };
+const onStrapHR = e => { const v = parseHR(e.target.value); if (v) { live.hrStrap = v; live.hrStrapAt = Date.now(); } };
+
+async function connectBike() {
+  if (!hasBT) { toast('Bluetooth is not available in this browser'); return; }
+  let dev;
+  try {
+    dev = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'YS_' }, { namePrefix: 'YESOUL' }, { namePrefix: 'Yesoul' }, { services: [FTMS] }],
+      optionalServices: [FTMS, YS, HRS]
+    });
+  } catch (e) { if (e && e.name !== 'NotFoundError') toast(btMessage(e)); return; }
+  stopSim();
+  bike.gen++;                                   // cancels any reconnect loop still running
+  if (bike.dev && bike.dev !== dev) dropDevice(bike.dev, onBikeGone);
+  bike.dev = dev; bike.name = dev.name || 'Yesoul bike'; bike.manual = false;
+  dev.addEventListener('gattserverdisconnected', onBikeGone);
+  bike.status = 'connecting'; renderAll();
+  try { await setupBike(); }
+  catch (e) { bike.status = 'failed'; bike.err = btMessage(e); renderAll(); }
+}
+function setupBike() {
+  return withTimeout(setupBikeSteps(), 25000);
+}
+async function setupBikeSteps() {
+  const dev = bike.dev;
+  const server = await dev.gatt.connect();
+  let ch = null;
+  try { ch = await (await server.getPrimaryService(FTMS)).getCharacteristic(IBD); } catch {}
+  if (ch) {
+    ch.addEventListener('characteristicvaluechanged', onIBD);
+    await ch.startNotifications();
+    bike.proto = 'ftms';
+  } else {
+    const ys = await server.getPrimaryService(YS);
+    const n = await ys.getCharacteristic(YS_N);
+    n.addEventListener('characteristicvaluechanged', onYS);
+    await n.startNotifications();
+    const w = await ys.getCharacteristic(YS_W);
+    await w.writeValue(new Uint8Array([0xf5, 0x20, 0x20, 0x40, 0xf6]));
+    bike.proto = 'yesoul';
+  }
+  try { // some consoles pass hand-grip heart rate through a standard service
+    const h = await server.getPrimaryService(HRS);
+    const hc = await h.getCharacteristic(HRM);
+    hc.addEventListener('characteristicvaluechanged', onBikeHR);
+    await hc.startNotifications();
+  } catch {}
+  bike.status = 'on'; bike.err = ''; renderAll();
+}
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+function btMessage(e) {
+  const m = String(e && (e.message || e.name) || e);
+  if (/timeout/i.test(m)) return 'The bike did not answer. Pedal to wake the console and try again.';
+  if (/No Services matching|getPrimaryService/i.test(m)) return 'Connected, but this bike speaks a protocol Orbit does not know yet.';
+  if (/permission|SecurityError/i.test(m)) return 'Chrome needs permission to use Bluetooth (and Nearby devices) for this site.';
+  return 'Could not connect: ' + m;
+}
+function dropDevice(dev, handler) {
+  dev.removeEventListener('gattserverdisconnected', handler);
+  try { dev.gatt.disconnect(); } catch {}
+}
+async function onBikeGone(e) {
+  if (e && e.target !== bike.dev) return;       // a late event from a device we already left
+  if (bike.manual || bike.proto === 'sim') { bike.status = 'off'; renderAll(); return; }
+  reconnect();
+}
+async function reconnect() {
+  const gen = ++bike.gen;
+  bike.status = 'lost'; renderAll();
+  for (const d of [1, 2, 4, 8, 15]) {
+    await sleep(d * 1000);
+    if (gen !== bike.gen || bike.manual || !bike.dev) return;
+    try { await setupBike(); toast('Bike reconnected'); return; } catch {}
+  }
+  if (gen === bike.gen) { bike.status = 'failed'; bike.err = 'Lost the bike. Make sure the console is on, then reconnect.'; renderAll(); }
+}
+function disconnectBike() {
+  bike.manual = true; bike.gen++;
+  if (bike.proto === 'sim') stopSim();
+  else if (bike.dev) { try { bike.dev.gatt.disconnect(); } catch {} }
+  bike.status = 'off'; bike.proto = ''; renderAll();
+}
+async function connectHR() {
+  if (!hasBT) { toast('Bluetooth is not available in this browser'); return; }
+  let dev;
+  try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [HRS] }] }); }
+  catch (e) { if (e && e.name !== 'NotFoundError') toast(btMessage(e)); return; }
+  if (hrm.dev && hrm.dev !== dev) dropDevice(hrm.dev, onHRGone);
+  hrm.dev = dev; hrm.name = dev.name || 'Heart-rate strap'; hrm.manual = false;
+  dev.addEventListener('gattserverdisconnected', onHRGone);
+  hrm.status = 'connecting'; renderAll();
+  try { await setupHR(); } catch (e) { hrm.status = 'failed'; renderAll(); toast(btMessage(e)); }
+}
+function setupHR() { return withTimeout(setupHRSteps(), 20000); }
+async function setupHRSteps() {
+  const server = await hrm.dev.gatt.connect();
+  const ch = await (await server.getPrimaryService(HRS)).getCharacteristic(HRM);
+  ch.addEventListener('characteristicvaluechanged', onStrapHR);
+  await ch.startNotifications();
+  hrm.status = 'on'; renderAll();
+}
+async function onHRGone(e) {
+  if (e && e.target !== hrm.dev) return;
+  if (hrm.manual) { hrm.status = 'off'; renderAll(); return; }
+  hrm.status = 'lost'; renderAll();
+  for (const d of [2, 5, 10]) {
+    await sleep(d * 1000);
+    if (hrm.manual || !hrm.dev) return;
+    try { await setupHR(); return; } catch {}
+  }
+  hrm.status = 'failed'; renderAll();
+}
+function disconnectHR() { hrm.manual = true; if (hrm.dev) { try { hrm.dev.gatt.disconnect(); } catch {} } hrm.status = 'off'; renderAll(); }
+
+/* ---------- demo bike ---------- */
+let simP = 0, simC = 0, simHr = 92;
+function startSim() {
+  if (bike.dev) { bike.gen++; dropDevice(bike.dev, onBikeGone); bike.dev = null; }
+  stopSim();
+  bike.proto = 'sim'; bike.name = 'Demo bike'; bike.status = 'on'; bike.manual = false;
+  simP = 0; simC = 0;
+  bike.sim = setInterval(() => {
+    let goal = SET.ftp * .68;
+    if (ride && ride.steps) { const T = targetAt(ride.steps, ride.moving); if (T) goal = (T.lo + T.hi) / 2; }
+    simP += (goal - simP) * .18 + (Math.random() - .5) * 14;
+    simC += (88 - simC) * .12 + (Math.random() - .5) * 3;
+    simHr += ((95 + 70 * simP / SET.ftp) - simHr) * .02;
+    onBikeData({ power: Math.round(Math.max(0, simP)), cadence: Math.max(0, simC), speed: simC * .375, resistance: Math.round(20 + simP / 6), hr: Math.round(simHr) });
+  }, 500);
+  renderAll();
+}
+function stopSim() { if (bike.sim) { clearInterval(bike.sim); bike.sim = null; } }
+
+/* ---------- sound, vibration, screen ---------- */
+let actx = null;
+function initAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch {} }
+function beep(freq = 880, dur = .12, vol = .18) {
+  if (!SET.sound || !actx) return;
+  try {
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .03);
+  } catch {}
+}
+function buzz(p) { if (SET.vibrate && navigator.vibrate) { try { navigator.vibrate(p); } catch {} } }
+let wakeLock = null;
+async function wake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch {} }
+function sleepScreen() { try { wakeLock && wakeLock.release(); } catch {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ride && ride.state !== 'ended') wake();
+  if (document.visibilityState === 'hidden' && ride && ride.state !== 'ended') checkpoint();
+});
+
+/* ---------- storage: rides in IndexedDB ---------- */
+const DB = {
+  p: null,
+  open() {
+    return this.p || (this.p = new Promise((res, rej) => {
+      const q = indexedDB.open('orbit', 1);
+      q.onupgradeneeded = () => { q.result.createObjectStore('rides', { keyPath: 'id' }); q.result.createObjectStore('tracks', { keyPath: 'id' }); };
+      q.onsuccess = () => res(q.result); q.onerror = () => { this.p = null; rej(q.error); };
+    }));
+  },
+  async run(stores, mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(stores, mode); let out;
+      const r = fn(t); if (r) r.onsuccess = () => out = r.result;
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  save(sum, track) { return this.run(['rides', 'tracks'], 'readwrite', t => { t.objectStore('tracks').put(track); return t.objectStore('rides').put(sum); }); },
+  rides() { return this.run(['rides'], 'readonly', t => t.objectStore('rides').getAll()); },
+  ride(id) { return this.run(['rides'], 'readonly', t => t.objectStore('rides').get(id)); },
+  track(id) { return this.run(['tracks'], 'readonly', t => t.objectStore('tracks').get(id)); },
+  del(id) { return this.run(['rides', 'tracks'], 'readwrite', t => { t.objectStore('tracks').delete(id); t.objectStore('rides').delete(id); }); }
+};
+
+/* ---------- the ride ---------- */
+let ride = null, ticker = null;
+function newRide(w) {
+  const steps = stepsFor(w, SET.ftp);
+  const top = w.ramp ? SET.ftp * 1.6 : Math.max(SET.ftp * 1.6, steps ? Math.max(...steps.map(s => Math.max(s.hi, s.hi2 || 0))) * 1.15 : 0);
+  return {
+    id: 'r' + Date.now(), created: Date.now(), start: null, wid: w.id, wname: w.name, ramp: !!w.ramp,
+    ftp: SET.ftp, weight: SET.weight, demo: bike.proto === 'sim', steps, top,
+    samples: [], moving: 0, dist: 0, work: 0, state: 'ready', lastActive: 0, lastTick: Date.now(), lastCp: 0,
+    cueStep: null, cueLeft: ''
+  };
+}
+function beginRide(r) {
+  ride = r;
+  initAudio(); wake();
+  show('ride');
+  buildGauge();
+  $('#r-step').hidden = !ride.steps;
+  if (ride.steps) profileSVG($('#st-prof'), ride.steps, ride.ftp, ride.top);
+  ride.lastTick = Date.now();
+  clearInterval(ticker); ticker = setInterval(tick, 1000);
+  renderRide(); checkpoint();
+}
+function tick() {
+  if (!ride || ride.state === 'ended') return;
+  const now = Date.now();
+  const dt = clamp((now - ride.lastTick) / 1000, 0, 120); ride.lastTick = now;
+  const f = fresh(now);
+  const p = f ? powerOver(now, Math.max(1000, dt * 1000)) : 0;
+  const c = f ? live.cadence : 0, s = f ? live.speed : 0;
+  const active = c > 0 || p > 0;
+  if (active) ride.lastActive = now;
+  if (ride.state === 'ready' && active) { ride.state = 'riding'; ride.start = now; beep(880, .15); }
+  else if (ride.state === 'riding' && (!f || SET.autoPause) && now - ride.lastActive > 3000) {
+    ride.state = 'auto';
+    // the idle seconds before the pause kicked in are not riding: take them back out
+    while (ride.samples.length) {
+      const s = ride.samples[ride.samples.length - 1];
+      if (s[0] <= ride.lastActive || s[1] || s[2]) break;
+      ride.samples.pop(); ride.moving = Math.max(0, ride.moving - 1);
+    }
+    if (ride.samples.length) ride.dist = ride.samples[ride.samples.length - 1][6];
+  }
+  else if (ride.state === 'auto' && active) ride.state = 'riding';
+  if (ride.state === 'riding') {
+    // one sample per second, even when the browser delivered this tick late
+    const k = Math.max(1, Math.round(dt)), step = dt / k, h = hrNow(now);
+    for (let j = 0; j < k; j++) {
+      ride.moving += step; ride.dist += s * step / 3.6; ride.work += p * step;
+      ride.samples.push([now - Math.round((k - 1 - j) * step * 1000), Math.round(p), Math.round(c), Math.round(s * 10), h, live.res, Math.round(ride.dist)]);
+    }
+    cues();
+  }
+  if (now - ride.lastCp > 10000) checkpoint();
+  renderRide();
+}
+function cues() {
+  if (!ride.steps) return;
+  const T = targetAt(ride.steps, ride.moving);
+  const key = T ? T.i : 'done';
+  if (ride.cueStep !== null && key !== ride.cueStep) {
+    beep(990, .4); buzz([140, 70, 140]);
+    if (key === 'done') toast(ride.ramp ? 'That’s the top of the ramp. End the ride to see your FTP.' : 'Session complete. Keep riding or end when you’re ready.');
+  }
+  ride.cueStep = key;
+  if (T) {
+    const left = Math.ceil(T.left);
+    const k = T.i + ':' + left;
+    if (left >= 1 && left <= 3 && ride.cueLeft !== k) { ride.cueLeft = k; beep(660, .1); }
+  }
+}
+function checkpoint() {
+  if (!ride || ride.state === 'ended') return;
+  ride.lastCp = Date.now();
+  if (!writeJSON('orbit.live', ride)) { /* storage full or blocked: the ride still saves at the end */ }
+}
+function togglePause() {
+  if (!ride) return;
+  if (ride.state === 'paused') { ride.state = ride.start ? 'riding' : 'ready'; ride.lastActive = Date.now(); }
+  else ride.state = 'paused';
+  renderRide(); checkpoint();
+}
+let endArmed = null;
+function endPress() {
+  const b = $('#b-end');
+  if (!endArmed) {
+    b.textContent = 'Tap again to end'; b.classList.add('end-armed');
+    endArmed = setTimeout(() => { endArmed = null; b.textContent = 'End ride'; b.classList.remove('end-armed'); }, 3000);
+    return;
+  }
+  clearTimeout(endArmed); endArmed = null; b.textContent = 'End ride'; b.classList.remove('end-armed');
+  finishRide();
+}
+async function finishRide() {
+  if (!ride) return;
+  clearInterval(ticker); ticker = null;
+  writeJSON('orbit.live', ride);                // latest seconds, in case the save fails
+  const fromRide = view === 'ride';
+  ride.state = 'ended'; sleepScreen();
+  const r = ride;
+  if (r.samples.length < 30) {
+    dropKey('orbit.live'); ride = null;
+    toast('Rides under 30 seconds are not saved');
+    goHome(true); return;
+  }
+  const sum = summarize(r);
+  try {
+    await DB.save(sum, { id: r.id, samples: r.samples, steps: r.steps });
+    dropKey('orbit.live'); ride = null;
+    openSummary(r.id, fromRide ? 'replace' : 'push');
+  } catch (e) {
+    ride = null;
+    toast('Could not save the ride. It is kept and will be offered again on the home screen.');
+    goHome(true);
+  }
+}
+
+/* ---------- ride maths ---------- */
+function summarize(r) {
+  const S = r.samples, n = S.length;
+  const P = S.map(s => s[1]);
+  let sp = 0, maxP = 0, sc = 0, nc = 0, maxC = 0, sh = 0, nh = 0, maxH = 0;
+  for (const s of S) {
+    sp += s[1]; if (s[1] > maxP) maxP = s[1];
+    if (s[2] > 0) { sc += s[2]; nc++; if (s[2] > maxC) maxC = s[2]; }
+    if (s[4] > 0) { sh += s[4]; nh++; if (s[4] > maxH) maxH = s[4]; }
+  }
+  const avgP = n ? sp / n : 0;
+  let np = avgP;
+  if (n >= 30) {
+    let win = 0, acc = 0, k = 0;
+    for (let i = 0; i < n; i++) { win += P[i]; if (i >= 30) win -= P[i - 30]; if (i >= 29) { acc += Math.pow(win / 30, 4); k++; } }
+    np = Math.pow(acc / k, .25);
+  }
+  const best = sec => {
+    if (n < sec) return null;
+    let s = 0; for (let i = 0; i < sec; i++) s += P[i];
+    let b = s; for (let i = sec; i < n; i++) { s += P[i] - P[i - sec]; if (s > b) b = s; }
+    return Math.round(b / sec);
+  };
+  const zones = [0, 0, 0, 0, 0, 0]; for (const p of P) zones[zoneOf(p, r.ftp)]++;
+  const IF = r.ftp ? np / r.ftp : 0;
+  return {
+    id: r.id, start: r.start || r.created, wid: r.wid, wname: r.wname, ramp: r.ramp, demo: r.demo,
+    ftp: r.ftp, weight: r.weight, dur: r.moving, dist: r.dist,
+    avgP: Math.round(avgP), maxP, np: Math.round(np), IF: Math.round(IF * 100) / 100,
+    tss: Math.round(r.moving * np * IF / (r.ftp * 3600) * 100),
+    avgC: nc ? Math.round(sc / nc) : 0, maxC, avgHr: nh ? Math.round(sh / nh) : 0, maxHr: maxH,
+    kcal: Math.round(r.work / 1000 / (4.184 * .24)), // mechanical work at ~24% gross efficiency
+    best: { 60: best(60), 300: best(300), 1200: best(1200) }, zones,
+    avgS: r.moving ? r.dist / r.moving * 3.6 : 0
+  };
+}
+
+/* ---------- drawing ---------- */
+function buildGauge() {
+  const g = $('#g-zones'), ftp = ride.ftp, top = ride.top;
+  let html = '';
+  for (let i = 0; i < 6; i++) {
+    const a = Math.min(ZLO[i] * ftp, top) / top * 270, b = Math.min(i < 5 ? ZONES[i].hi * ftp : top, top) / top * 270;
+    if (b > a) html += `<circle cx="110" cy="110" r="102" pathLength="360" stroke="var(${ZONES[i].c})" stroke-width="2" stroke-dasharray="0 ${a.toFixed(2)} ${(b - a - .8).toFixed(2)} 360"/>`;
+  }
+  g.innerHTML = html;
+}
+const arc = (frac) => `${(clamp(frac, 0, 1) * 270).toFixed(2)} 360`;
+const band = (a, b) => { a = clamp(a, 0, 1) * 270; b = clamp(b, 0, 1) * 270; return `0 ${a.toFixed(2)} ${Math.max(0, b - a).toFixed(2)} 360`; };
+function drawChart(cv, samples, opt) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const slots = Math.max(opt.span || samples.length, 2);
+  const cols = Math.min(Math.ceil(w), slots);
+  const per = slots / cols;
+  const X = i => i / (cols - 1) * w;
+  const Y = (v, max) => h - 3 - clamp(v / max, 0, 1) * (h - 6);
+  // bucket the samples into columns
+  const pw = [], hr = [];
+  for (let c = 0; c < cols; c++) {
+    const a = Math.floor(c * per), b = Math.max(a + 1, Math.floor((c + 1) * per));
+    if (a >= samples.length) break;
+    let sp = 0, sh = 0, nh = 0, k = 0;
+    for (let i = a; i < Math.min(b, samples.length); i++) { sp += samples[i][1]; if (samples[i][4]) { sh += samples[i][4]; nh++; } k++; }
+    pw.push(sp / k); hr.push(nh ? sh / nh : null);
+  }
+  const max = opt.max;
+  if (opt.ftp) { g.strokeStyle = tok('--line2'); g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(0, Y(opt.ftp, max)); g.lineTo(w, Y(opt.ftp, max)); g.stroke(); g.setLineDash([]); }
+  if (opt.steps) { // target band
+    g.fillStyle = tok('--acc'); g.globalAlpha = .14; g.beginPath();
+    const up = [], dn = [];
+    for (let c = 0; c < cols; c++) { const T = targetAt(opt.steps, opt.t0 + c * per); if (!T) break; up.push([X(c), Y(T.hi, max)]); dn.push([X(c), Y(T.lo, max)]); }
+    if (up.length > 1) { g.moveTo(...up[0]); up.forEach(p => g.lineTo(...p)); dn.reverse().forEach(p => g.lineTo(...p)); g.closePath(); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  if (pw.length > 1) {
+    const acc = tok('--acc');
+    g.beginPath(); g.moveTo(X(0), h); pw.forEach((v, i) => g.lineTo(X(i), Y(v, max))); g.lineTo(X(pw.length - 1), h); g.closePath();
+    g.fillStyle = acc; g.globalAlpha = .18; g.fill(); g.globalAlpha = 1;
+    g.beginPath(); pw.forEach((v, i) => i ? g.lineTo(X(i), Y(v, max)) : g.moveTo(X(i), Y(v, max)));
+    g.strokeStyle = acc; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke();
+    const li = pw.length - 1; g.fillStyle = acc; g.beginPath(); g.arc(X(li), Y(pw[li], max), 2.5, 0, Math.PI * 2); g.fill();
+  }
+  if (opt.hr && hr.some(v => v)) {
+    const hmax = 200; g.strokeStyle = tok('--hr'); g.lineWidth = 1.25; g.beginPath(); let pen = false;
+    hr.forEach((v, i) => { if (v == null) { pen = false; return; } const yy = Y(v - 40, hmax - 40); pen ? g.lineTo(X(i), yy) : g.moveTo(X(i), yy); pen = true; });
+    g.stroke();
+  }
+}
+
+/* ---------- views ---------- */
+let view = 'home';
+function show(v) {
+  for (const id of ['home', 'ride', 'sum', 'hist']) $('#v-' + id).hidden = id !== v;
+  view = v; window.scrollTo(0, 0);
+}
+function goHome(replace) {
+  show('home'); renderHome();
+  if (replace) history.replaceState(null, '');
+}
+function renderAll() { if (view === 'home') renderHome(); if (view === 'ride') renderRide(); }
+
+function renderDevices() {
+  const st = {
+    off: ['', 'Bike not connected', 'Turn the bike’s console on (pedal a few turns), then connect.', 'Connect'],
+    connecting: ['busy', 'Connecting…', 'Pick your bike in the list. Its name starts with YS_ or YESOUL.', 'Connect'],
+    on: ['on', bike.name, bike.proto === 'sim' ? 'Simulated data, for trying Orbit out.' : (bike.proto === 'ftms' ? 'Connected · standard fitness protocol' : 'Connected · Yesoul protocol'), 'Disconnect'],
+    lost: ['busy', bike.name, 'Connection lost. Reconnecting…', 'Disconnect'],
+    failed: ['bad', bike.name || 'Bike', bike.err || 'Could not connect.', bike.dev ? 'Reconnect' : 'Connect']
+  }[bike.status];
+  $('#bike-dot').className = 'dev-dot ' + st[0];
+  $('#bike-t').textContent = st[1]; $('#bike-s').textContent = st[2];
+  const bb = $('#b-bike'); bb.textContent = st[3]; bb.disabled = (!hasBT && bike.proto !== 'sim');
+  const hs = {
+    off: ['', 'Heart-rate strap', 'Optional. Any Bluetooth chest strap or watch that broadcasts heart rate.', 'Connect'],
+    connecting: ['busy', 'Connecting…', 'Pick your strap in the list.', 'Connect'],
+    on: ['on', hrm.name, 'Connected', 'Disconnect'],
+    lost: ['busy', hrm.name, 'Connection lost. Reconnecting…', 'Disconnect'],
+    failed: ['bad', hrm.name || 'Heart-rate strap', 'Could not connect. Wake the strap and try again.', 'Connect']
+  }[hrm.status];
+  $('#hr-dot').className = 'dev-dot ' + hs[0];
+  $('#hr-t').textContent = hs[1]; $('#hr-s').textContent = hs[2];
+  const hb = $('#b-hr'); hb.textContent = hs[3]; hb.disabled = hrm.status === 'connecting' || !hasBT;
+  $('#no-bt').hidden = hasBT;
+}
+function renderSessions() {
+  const box = $('#wo'); box.innerHTML = '';
+  for (const w of WORKOUTS) {
+    const steps = stepsFor(w, SET.ftp);
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(SET.wid === w.id)); b.dataset.id = w.id;
+    const dur = w.ramp ? '15–25 min' : steps ? Math.round(totalOf(steps) / 60) + ' min' : 'Open';
+    b.innerHTML = `<b>${esc(w.name)}</b><span class="d num">${dur}</span><span class="bl">${esc(w.blurb)}</span>`;
+    if (steps) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+      const shown = w.ramp ? steps.slice(0, 18) : steps;
+      profileSVG(svg, shown, SET.ftp, Math.max(SET.ftp * 1.5, ...shown.map(s => Math.max(s.hi, s.hi2 || 0))));
+      b.appendChild(svg);
+    }
+    b.addEventListener('click', () => { SET.wid = w.id; saveSet(); renderSessions(); renderStart(); });
+    box.appendChild(b);
+  }
+  $('#ftp-note').textContent = `Targets from FTP ${SET.ftp} W`;
+}
+function renderStart() {
+  const w = WORKOUTS.find(x => x.id === SET.wid) || WORKOUTS[0];
+  const b = $('#b-start');
+  b.textContent = bike.status === 'on' ? `Start ${w.name}` : (bike.status === 'connecting' ? 'Connecting…' : 'Connect bike to start');
+  b.disabled = !hasBT && bike.status !== 'on';
+  $('#b-demo').textContent = bike.proto === 'sim' ? 'Disconnect the demo bike' : 'Ride the demo bike';
+}
+async function renderRecent() {
+  let rides = [];
+  try { rides = await DB.rides(); } catch {}
+  rides.sort((a, b) => b.start - a.start);
+  const box = $('#recent');
+  box.innerHTML = '';
+  if (!rides.length) { box.innerHTML = '<div class="empty">Your rides will appear here.</div>'; $('#b-all').hidden = true; return; }
+  rides.slice(0, 4).forEach(r => box.appendChild(rideRow(r)));
+  $('#b-all').hidden = rides.length <= 4;
+}
+function rideRow(r) {
+  const b = document.createElement('button'); b.type = 'button';
+  const d = new Date(r.start);
+  b.innerHTML = `<b>${esc(r.wname)}${r.demo ? '<span class="tag">Demo</span>' : ''}</b><span class="v num">${fmtT(r.dur)}</span>` +
+    `<span class="m">${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>` +
+    `<span class="v num">${distU(r.dist).toFixed(1)} ${dU()} · ${r.avgP} W</span>`;
+  b.addEventListener('click', () => openSummary(r.id, 'push'));
+  return b;
+}
+function renderResume() {
+  const cp = readJSON('orbit.live');
+  const el = $('#resume');
+  if (!cp || !Array.isArray(cp.samples) || cp.state === 'ended' || (ride && ride.id === cp.id)) { el.hidden = true; return; }
+  const d = new Date(cp.start || cp.created);
+  $('#resume-t').textContent = `Unfinished ride: ${cp.wname}, ${fmtT(cp.moving)} ridden, started ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}.`;
+  el.hidden = false;
+}
+function renderHome() {
+  renderDevices(); renderSessions(); renderStart(); renderRecent(); renderResume();
+  const put = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+  put('#s-ftp', SET.ftp); put('#s-wt', SET.weight); put('#s-un', SET.units);
+  $('#s-snd').checked = SET.sound; $('#s-vib').checked = SET.vibrate; $('#s-ap').checked = SET.autoPause;
+}
+
+function setMet(id, val, unit) {
+  const el = $(id); el.textContent = val;
+  if (unit) { const s = document.createElement('small'); s.textContent = unit; el.appendChild(s); }
+}
+function renderRide() {
+  if (!ride) return;
+  const now = Date.now(), f = fresh(now);
+  const p3 = f ? Math.round(powerOver(now, 3000)) : 0;
+  const c = f ? Math.round(live.cadence) : 0;
+  const T = ride.steps ? targetAt(ride.steps, ride.moving) : null;
+  if (T && T.hi * 1.25 > ride.top) { ride.top = T.hi * 1.25; buildGauge(); }
+
+  // state line
+  const lostBike = bike.status === 'lost' || bike.status === 'failed' || bike.status === 'off';
+  const label = {
+    ready: 'Start pedalling to begin', riding: T ? T.s.label : (ride.steps ? 'Session complete' : 'Riding'),
+    auto: 'Paused · pedal to carry on', paused: 'Paused'
+  }[ride.state] || '';
+  $('#r-state').textContent = label;
+  $('#r-dot').style.background = ride.state === 'riding' ? 'var(--ok)' : (ride.state === 'ready' ? 'var(--acc)' : 'var(--fg3)');
+  const clock = $('#r-clock'); clock.textContent = fmtT(ride.moving);
+  const sm = document.createElement('small'); sm.textContent = ride.steps && T ? `of ${fmtT(totalOf(ride.steps))}` : (ride.demo ? 'demo bike' : 'moving time'); clock.appendChild(sm);
+  $('#b-pause').textContent = ride.state === 'paused' ? 'Resume' : 'Pause';
+
+  $('#r-lost').hidden = !lostBike;
+  if (lostBike) {
+    $('#r-lost-t').textContent = bike.status === 'lost' ? 'Bike connection lost. Reconnecting…' : 'The bike is not connected.';
+    $('#b-relink').hidden = false;
+  }
+
+  // gauge
+  const z = zoneOf(p3, ride.ftp);
+  const zc = `var(${ZONES[z].c})`;
+  $('#g-pw').setAttribute('stroke-dasharray', arc(p3 / ride.top));
+  $('#g-pw').setAttribute('stroke', p3 ? zc : 'var(--line)');
+  $('#g-cad').setAttribute('stroke-dasharray', arc(c / 130));
+  if (T) {
+    $('#g-band').setAttribute('stroke-dasharray', band(T.lo / ride.top, T.hi / ride.top));
+    $('#g-cband').setAttribute('stroke-dasharray', T.s.c ? band(T.s.c[0] / 130, T.s.c[1] / 130) : '0 360');
+  } else { $('#g-band').setAttribute('stroke-dasharray', '0 360'); $('#g-cband').setAttribute('stroke-dasharray', '0 360'); }
+  $('#g-p').textContent = f ? p3 : '—';
+  const gz = $('#g-z'); gz.style.color = f && p3 ? zc : 'var(--fg3)';
+  gz.lastElementChild.textContent = f ? (p3 ? `Z${z + 1} ${ZONES[z].n}` : 'Ready') : 'No data';
+  const avg = ride.moving ? Math.round(ride.work / ride.moving) : 0;
+  $('#g-u').textContent = ride.weight && p3 ? `watts · ${(p3 / ride.weight).toFixed(1)} W/kg · avg ${avg}` : `watts · avg ${avg}`;
+
+  // metrics
+  setMet('#m-cad', f ? c : '—', 'rpm');
+  const hr = hrNow(now); setMet('#m-hr', hr || '—', 'bpm');
+  setMet('#m-spd', f ? spdU(live.speed).toFixed(1) : '—', sU());
+  setMet('#m-dist', distU(ride.dist).toFixed(2), dU());
+  setMet('#m-kcal', Math.round(ride.work / 1000 / (4.184 * .24)), 'kcal');
+  setMet('#m-res', f && live.res != null ? live.res : '—', '');
+
+  // step panel
+  if (ride.steps) {
+    if (T) {
+      $('#st-lb').textContent = `${T.s.label} · ${T.i + 1} of ${ride.steps.length}`;
+      $('#st-tg').textContent = `${Math.round(T.lo)}–${Math.round(T.hi)} W` + (T.s.c ? ` · ${T.s.c[0]}–${T.s.c[1]} rpm` : '');
+      $('#st-left').textContent = fmtT(Math.ceil(T.left));
+      $('#st-nx').textContent = T.next ? `Next: ${T.next.label}, ${fmtT(T.next.d)} at ${Math.round(T.next.lo)}–${Math.round(T.next.hi)} W` : 'Last step';
+      const chip = $('#st-chip');
+      let cls = 'ok', txt = 'On target';
+      if (!f || ride.state !== 'riding') { cls = 'lo'; txt = 'Waiting'; }
+      else if (p3 < T.lo) { cls = 'lo'; txt = 'Push a little'; }
+      else if (p3 > T.hi) { cls = 'hi'; txt = 'Ease off'; }
+      if (cls === 'ok' && T.s.c && c < T.s.c[0]) txt = 'Spin faster';
+      if (cls === 'ok' && T.s.c && c > T.s.c[1]) txt = 'Spin slower';
+      chip.className = 'chip ' + cls; chip.textContent = txt;
+    } else {
+      $('#st-lb').textContent = 'Session complete';
+      $('#st-tg').textContent = 'Ride on freely';
+      $('#st-left').textContent = '0:00'; $('#st-nx').textContent = 'End the ride when you’re ready.';
+      const chip = $('#st-chip'); chip.className = 'chip ok'; chip.textContent = 'Done';
+    }
+    const prof = $('#st-prof'); const total = totalOf(ride.steps);
+    let cur = prof.querySelector('.cur');
+    if (!cur) {
+      prof.insertAdjacentHTML('beforeend', `<rect class="past" x="0" y="0" height="100" fill="var(--panel)" fill-opacity=".6"/><rect class="cur" y="0" height="100" fill="var(--fg)"/>`);
+      cur = prof.querySelector('.cur');
+    }
+    const x = Math.min(ride.moving, total);
+    prof.querySelector('.past').setAttribute('width', x);
+    cur.setAttribute('x', Math.max(0, x - total / 600)); cur.setAttribute('width', total / 300);
+  }
+
+  // chart: last five minutes
+  const span = 300, from = Math.max(0, ride.samples.length - span);
+  drawChart($('#r-chart'), ride.samples.slice(from), { span, max: ride.top, ftp: ride.ftp, steps: ride.steps, t0: from });
+}
+
+async function openSummary(id, mode) {
+  let sum, track;
+  try { sum = await DB.ride(id); track = await DB.track(id); } catch {}
+  if (!sum) { toast('That ride could not be found'); goHome(true); return; }
+  show('sum');
+  if (mode === 'push') history.pushState({ v: 'sum' }, ''); else history.replaceState({ v: 'sum' }, '');
+  sumOnStack = true;
+  $('#v-sum').dataset.id = id;
+  const d = new Date(sum.start);
+  $('#su-date').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + (sum.demo ? ' · demo bike' : '');
+  $('#su-name').textContent = sum.wname;
+  const big = [['Time', fmtT(sum.dur), ''], ['Distance', distU(sum.dist).toFixed(2), dU()], ['Avg power', sum.avgP, 'W'], ['Calories', sum.kcal, 'kcal']];
+  $('#su-big').innerHTML = big.map(([k, v, u]) => `<div><span>${k}</span><b class="num">${esc(v)}<small>${u}</small></b></div>`).join('');
+
+  const ftpBox = $('#su-ftp');
+  if (sum.ramp && sum.best[60]) {
+    const est = Math.round(sum.best[60] * .75);
+    ftpBox.hidden = false;
+    ftpBox.innerHTML = `<div><div class="eyebrow">Ramp test result</div><b class="num">${est} W</b><div class="small muted">FTP estimate: 75% of your best minute (${sum.best[60]} W)</div></div>`;
+    const btn = document.createElement('button'); btn.className = 'btn pri';
+    const sync = () => { btn.textContent = SET.ftp === est ? 'FTP set' : `Set FTP to ${est} W`; btn.disabled = SET.ftp === est; };
+    btn.addEventListener('click', () => { SET.ftp = est; saveSet(); sync(); toast(`FTP is now ${est} W`); });
+    sync(); ftpBox.appendChild(btn);
+  } else ftpBox.hidden = true;
+
+  const rows = [
+    ['Average power', `${sum.avgP} W`], ['Maximum power', `${sum.maxP} W`],
+    ['Normalized power', `${sum.np} W`], ['Intensity factor', sum.IF.toFixed(2) + ` <small>FTP ${sum.ftp} W</small>`], ['Training stress score', sum.tss],
+    ['Best 1 min · 5 min · 20 min', [60, 300, 1200].map(s => sum.best[s] ? sum.best[s] : '—').join(' · ') + ' W'],
+    ['Average cadence', sum.avgC ? `${sum.avgC} rpm <small>max ${sum.maxC}</small>` : '—'],
+    ['Average heart rate', sum.avgHr ? `${sum.avgHr} bpm <small>max ${sum.maxHr}</small>` : '—'],
+    ['Average speed', `${spdU(sum.avgS).toFixed(1)} ${sU()}`]
+  ];
+  if (sum.weight) rows.splice(1, 0, ['Power to weight', `${(sum.avgP / sum.weight).toFixed(2)} W/kg`]);
+  $('#su-tbl').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+  const tot = sum.zones.reduce((a, b) => a + b, 0) || 1, mx = Math.max(...sum.zones, 1);
+  $('#su-zones').innerHTML = sum.zones.map((s, i) =>
+    `<span>Z${i + 1} ${ZONES[i].n}</span><span class="bar"><i style="width:${(s / mx * 100).toFixed(1)}%;background:var(${ZONES[i].c})"></i></span><span class="t">${fmtT(s)} · ${Math.round(s / tot * 100)}%</span>`).join('');
+
+  const samples = track ? track.samples : [];
+  const top = Math.max(sum.ftp * 1.4, sum.maxP * 1.05);
+  requestAnimationFrame(() => drawChart($('#su-chart'), samples, { max: top, ftp: sum.ftp, hr: true }));
+  $('#b-tcx').disabled = !samples.length;
+  $('#b-tcx').onclick = () => exportTCX(sum, samples);
+  const del = $('#b-del'); let armed = null; del.textContent = 'Delete ride';
+  del.onclick = async () => {
+    if (!armed) { del.textContent = 'Tap again to delete'; armed = setTimeout(() => { armed = null; del.textContent = 'Delete ride'; }, 3000); return; }
+    clearTimeout(armed);
+    try { await DB.del(id); toast('Ride deleted'); } catch { toast('Could not delete the ride'); }
+    leaveSummary();
+  };
+}
+let sumOnStack = false;   // true only when Orbit itself put the summary on top of a page of its own
+function leaveSummary() { if (sumOnStack) { sumOnStack = false; history.back(); } else goHome(true); }
+async function openHistory(push = true) {
+  let rides = [];
+  try { rides = await DB.rides(); } catch {}
+  rides.sort((a, b) => b.start - a.start);
+  show('hist'); if (push) history.pushState({ v: 'hist' }, '');
+  const box = $('#hist'); box.innerHTML = '';
+  rides.forEach(r => box.appendChild(rideRow(r)));
+  if (!rides.length) box.innerHTML = '<div class="empty">No rides yet.</div>';
+  const secs = rides.reduce((a, r) => a + r.dur, 0), m = rides.reduce((a, r) => a + r.dist, 0);
+  $('#hist-n').textContent = `${rides.length} ride${rides.length === 1 ? '' : 's'} · ${fmtT(secs)} · ${distU(m).toFixed(0)} ${dU()}`;
+}
+addEventListener('popstate', e => {
+  if (view === 'ride' && ride) { history.pushState({ v: 'ride' }, ''); toast('Use End ride to finish'); return; }
+  sumOnStack = false;
+  const v = e.state && e.state.v;
+  if (v === 'hist') openHistory(false); else goHome(false);
+});
+
+/* ---------- export ---------- */
+function exportTCX(sum, samples) {
+  const iso = t => new Date(t).toISOString();
+  const pts = samples.map(s =>
+    `<Trackpoint><Time>${iso(s[0])}</Time><DistanceMeters>${s[6]}</DistanceMeters>` +
+    (s[4] ? `<HeartRateBpm><Value>${s[4]}</Value></HeartRateBpm>` : '') +
+    `<Cadence>${clamp(s[2], 0, 254)}</Cadence><Extensions><ns3:TPX><ns3:Speed>${(s[3] / 36).toFixed(2)}</ns3:Speed><ns3:Watts>${s[1]}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('\n');
+  const start = iso(samples[0][0]);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+<Activities><Activity Sport="Biking"><Id>${start}</Id>
+<Lap StartTime="${start}"><TotalTimeSeconds>${Math.round(sum.dur)}</TotalTimeSeconds><DistanceMeters>${Math.round(sum.dist)}</DistanceMeters><Calories>${sum.kcal}</Calories>` +
+    (sum.avgHr ? `<AverageHeartRateBpm><Value>${sum.avgHr}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${sum.maxHr}</Value></MaximumHeartRateBpm>` : '') +
+    `<Intensity>Active</Intensity>${sum.avgC ? `<Cadence>${sum.avgC}</Cadence>` : ''}<TriggerMethod>Manual</TriggerMethod>
+<Track>
+${pts}
+</Track></Lap>
+<Notes>${esc(sum.wname)} on Orbit</Notes>
+</Activity></Activities>
+</TrainingCenterDatabase>`;
+  const blob = new Blob([xml], { type: 'application/vnd.garmin.tcx+xml' });
+  const d = new Date(sum.start);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `orbit-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.tcx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+/* ---------- wiring ---------- */
+$('#b-bike').addEventListener('click', () => {
+  if (bike.status === 'on' || bike.status === 'lost') disconnectBike();
+  else if (bike.status === 'failed' && bike.dev && bike.proto !== 'sim') { bike.manual = false; reconnect(); }
+  else connectBike();
+});
+$('#b-hr').addEventListener('click', () => (hrm.status === 'on' || hrm.status === 'lost') ? disconnectHR() : connectHR());
+$('#b-demo').addEventListener('click', () => bike.proto === 'sim' ? disconnectBike() : startSim());
+$('#b-start').addEventListener('click', async () => {
+  if (bike.status !== 'on') { await connectBike(); return; }
+  const w = WORKOUTS.find(x => x.id === SET.wid) || WORKOUTS[0];
+  history.pushState({ v: 'ride' }, '');
+  beginRide(newRide(w));
+});
+$('#b-relink').addEventListener('click', () => {
+  if (bike.dev && bike.proto !== 'sim' && bike.status !== 'lost') { bike.manual = false; reconnect(); } else connectBike();
+});
+$('#b-pause').addEventListener('click', togglePause);
+$('#b-end').addEventListener('click', endPress);
+$('#b-done').addEventListener('click', leaveSummary);
+$('#b-all').addEventListener('click', () => openHistory(true));
+$('#b-hist-back').addEventListener('click', () => history.back());
+$('#b-resume').addEventListener('click', () => {
+  const cp = readJSON('orbit.live'); if (!cp) return;
+  cp.state = 'paused'; cp.lastTick = Date.now();
+  history.pushState({ v: 'ride' }, '');
+  beginRide(cp);
+});
+$('#b-resume-save').addEventListener('click', () => { const cp = readJSON('orbit.live'); if (!cp) return; ride = cp; finishRide(); });
+let dropArmed = null;
+$('#b-resume-drop').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!dropArmed) { b.textContent = 'Tap again'; dropArmed = setTimeout(() => { dropArmed = null; b.textContent = 'Discard'; }, 3000); return; }
+  clearTimeout(dropArmed); dropArmed = null; b.textContent = 'Discard';
+  dropKey('orbit.live'); renderResume();
+});
+function numSetting(id, key, lo, hi) {
+  $(id).addEventListener('change', e => {
+    const v = parseFloat(e.target.value);
+    if (!isFinite(v) || v < lo || v > hi) { e.target.value = SET[key]; toast(`Enter a value between ${lo} and ${hi}`); return; }
+    SET[key] = key === 'ftp' ? Math.round(v) : v; saveSet(); renderSessions();
+  });
+}
+numSetting('#s-ftp', 'ftp', 50, 600);
+numSetting('#s-wt', 'weight', 30, 250);
+$('#s-un').addEventListener('change', e => { SET.units = e.target.value; saveSet(); renderRecent(); });
+$('#s-snd').addEventListener('change', e => { SET.sound = e.target.checked; saveSet(); });
+$('#s-vib').addEventListener('change', e => { SET.vibrate = e.target.checked; saveSet(); });
+$('#s-ap').addEventListener('change', e => { SET.autoPause = e.target.checked; saveSet(); });
+addEventListener('resize', () => { if (view === 'ride') renderRide(); });
+addEventListener('pagehide', checkpoint);
+
+renderHome();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
